@@ -116,6 +116,7 @@ stub=r'''
 #include <assert.h>
 #include <errno.h>
 #include <limits.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 struct device_node { int unused; };
@@ -177,7 +178,7 @@ with tempfile.TemporaryDirectory(prefix='nvmem-error-path-') as d:
     control=d/'old.c';control.write_text(stub+old+main)
     env=os.environ|{'ASAN_OPTIONS':'detect_leaks=0:halt_on_error=1'}
     for c in [fixed,control]:
-        subprocess.run(['gcc','-O0','-g','-no-pie','-fsanitize=address',str(c),'-o',str(c.with_suffix(''))],check=True)
+        subprocess.run(['gcc','-std=gnu17','-O0','-g','-no-pie','-fsanitize=address',str(c),'-o',str(c.with_suffix(''))],check=True)
         result=subprocess.run([str(c.with_suffix(''))],env=env,text=True,capture_output=True)
         if c==fixed:assert result.returncode==0,result.stderr
         else:assert result.returncode!=0 and 'heap-use-after-free' in result.stderr,result.stderr
