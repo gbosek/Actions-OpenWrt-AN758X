@@ -1,0 +1,38 @@
+{#
+ Carbon — an Apple-style LuCI theme for everyday users
+ Licensed to the public under the Apache License 2.0.
+-#}
+
+{%
+ import { readfile } from 'fs';
+ const is_login = (duser != null);
+ let component_version = trim(readfile('/www/luci-static/naoki66/js-version') ?? 'dev');
+ if (!match(component_version, /^[a-z0-9]{1,40}$/)) component_version = 'dev';
+%}
+
+	{% if (is_login): %}
+			</div>
+			<p class="cb-login-foot">
+				{{ version.distname }} {{ version.distversion }}
+			</p>
+		</div>
+	{% elif (!blank_page): %}
+				</div>
+				<footer class="cb-footer">
+					<span>
+						Powered by
+						<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ version.distname }} {{ version.distversion }}</a>
+						· <a href="https://github.com/mrjoechen/luci-theme-carbon" target="_blank" rel="noopener noreferrer">Carbon</a>
+						+ <a href="https://github.com/anothaDev/luci-theme-vantage" target="_blank" rel="noopener noreferrer">vantage</a>
+					</span>
+				</footer>
+			</main>
+		</div>
+		<script>
+ L.env.resource_version += '-naoki66-{{ component_version }}';
+ L.require('menu-naoki66');
+ L.require('naoki66-netpath');
+ </script>
+	{% endif %}
+	</body>
+</html>
