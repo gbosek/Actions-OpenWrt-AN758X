@@ -1,0 +1,1 @@
+'use strict';'require view.onu.identity as identity';return identity;

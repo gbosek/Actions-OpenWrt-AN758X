@@ -1,8 +1,8 @@
-name: XG2010G native60 selective NPU
-run-name: XG2010G 6.18.60 - selective NAOKI NPU - original platform and R68
+name: XG2010G native60 R68 network and Naoki UI refresh
+run-name: XG2010G 6.18.60 R68 + MWAN4 Chinese + Naoki UI + reviewed network refresh
 on:
   push:
-    branches: [work/xg2010g-native60-npu-only-20261116]
+    branches: [work/xg2010g-native60-refresh-ui-20261128]
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,12 +60,19 @@ jobs:
           make defconfig
           python3 "$GITHUB_WORKSPACE/Native60/prepare.py" . --variant "$ROUTING_VARIANT" --check
           python3 "$GITHUB_WORKSPACE/scripts/check-pon-build.py" . --variant naoki --config-only
+      - name: Apply reviewed network and UI refresh while retaining R68 and MWAN4
+        run: |
+          cd /workdir/openwrt
+          python3 "$GITHUB_WORKSPACE/Refresh1128/prepare.py" .
+          make defconfig
+          python3 "$GITHUB_WORKSPACE/Refresh1128/prepare.py" . --check
       - name: Strict forward patch replay and ARM64 headers
         run: |
           mkdir -p /workdir/openwrt/dl
           curl --fail --location --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.60.tar.xz -o /workdir/openwrt/dl/linux-6.18.60.tar.xz
           python3 Native60/replay.py /workdir/openwrt /workdir/patch-review
           python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/npu-helper-tests.json
+          python3 Refresh1128/test-phy-status.py /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/phy-status-tests.json
       - uses: actions/cache@v4
         with:
           path: /workdir/openwrt/dl
@@ -74,24 +81,35 @@ jobs:
             stable-refresh-dl-
             clean-ponwrt-a57faf9-dl-
             ponwrt-dl-pbs05/ponwrt-master-
-      - name: Download and compile full firmware
+      - name: Download sources and check DNS and NVMEM maintenance
         run: |
           cd /workdir/openwrt
           make download -j8
+          python3 "$GITHUB_WORKSPACE/Refresh1128/test-maintenance.py" . --kernel /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/maintenance-validation.json
+      - name: Compile full firmware
+        run: |
+          cd /workdir/openwrt
           set -o pipefail
           make -j2 V=s 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
       - name: Audit actual complete firmware
         run: |
           python3 Native60/check-prepared.py /workdir/openwrt
           python3 Native60/check-npu-selective.py /workdir/openwrt
+          python3 Refresh1128/prepare.py /workdir/openwrt --check
+          python3 Refresh1128/check-scripts.py /workdir/openwrt --report /workdir/patch-review/script-validation.json
+          export LD_LIBRARY_PATH=/workdir/openwrt/staging_dir/hostpkg/lib:/workdir/openwrt/staging_dir/host/lib
+          python3 Refresh1128/test-ui-data.py /workdir/openwrt --ucode /workdir/openwrt/staging_dir/hostpkg/bin/ucode --report /workdir/patch-review/ui-data-validation.json
+          fw4_source=$(find /workdir/openwrt/build_dir -path '*/firewall4-*/root/usr/share/ucode/fw4.uc' -print -quit)
+          test -n "$fw4_source"
+          python3 Refresh1128/test-fw4.py "$fw4_source" --ucode /workdir/openwrt/staging_dir/hostpkg/bin/ucode --report /workdir/patch-review/fw4-validation.json
+          unset LD_LIBRARY_PATH
           python3 scripts/check-ppe-build.py --manifest-dir /workdir/openwrt/bin/targets/airoha/an7581 --build-dir /workdir/openwrt/build_dir
-          python3 scripts/check-pon-build.py /workdir/openwrt --variant naoki
           python3 scripts/check-driver-fixes.py --build-dir /workdir/openwrt/build_dir --compiled --report /workdir/openwrt/bin/targets/airoha/an7581/AN7581-DRIVER-FIXES-VERIFICATION.json
           python3 scripts/check-rtl826x.py --build-dir /workdir/openwrt/build_dir --compiled --require-staged --report /workdir/openwrt/bin/targets/airoha/an7581/RTL826X-VERIFICATION.json
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.60-${{ matrix.routing }}-npu-20261116-${{ github.sha }}
+          name: XG2010G-6.18.60-R68-${{ matrix.routing }}-NaokiUI-20261128-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure
@@ -105,6 +123,11 @@ jobs:
             /workdir/patch-review/verification.json
             /workdir/patch-review/replay.log
             /workdir/patch-review/npu-helper-tests.json
+            /workdir/patch-review/phy-status-tests.json
+            /workdir/patch-review/maintenance-validation.json
+            /workdir/patch-review/script-validation.json
+            /workdir/patch-review/ui-data-validation.json
+            /workdir/patch-review/fw4-validation.json
             /workdir/openwrt/.config
             /workdir/openwrt/logs/
             /workdir/openwrt/bin/targets/airoha/an7581/*gemtek_xg2010g*

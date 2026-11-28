@@ -1,0 +1,69 @@
+{
+	"admin/onu": {
+		"title": "ONU",
+		"order": 20,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/onu/status": {
+		"title": "Status overview",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "onu/status"
+		}
+	},
+	"admin/onu/identity": {
+		"title": "Identity settings",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "onu/identity"
+		}
+	},
+	"admin/onu/hardware": {
+		"action": {
+			"type": "alias",
+			"path": "admin/onu/identity"
+		}
+	},
+	"admin/onu/config": {
+		"action": {
+			"type": "alias",
+			"path": "admin/onu/identity"
+		}
+	},
+	"admin/onu/internet": {
+		"title": "Internet settings",
+		"order": 35,
+		"action": {
+			"type": "view",
+			"path": "onu/internet"
+		}
+	},
+	"admin/onu/iptv": {
+		"title": "IPTV settings",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "onu/iptv"
+		}
+	},
+	"admin/onu/voice": {
+		"title": "Voice settings",
+		"order": 45,
+		"action": {
+			"type": "view",
+			"path": "onu/voice"
+		}
+	},
+	"admin/onu/diagnostics": {
+		"title": "PON diagnostics",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "onu/diagnostics"
+		}
+	}
+}

@@ -1,0 +1,110 @@
+{
+  "baseline_commit": "6b47fd42c6bc2aa7b0461748fa714f1c18bca563",
+  "kernel": "6.18.60",
+  "kernel_pon": "pbs05 R68",
+  "mwan4": "0.1.1-r30",
+  "luci-app-mwan4": "1.0.0-r19",
+  "network_upstream": "immortalwrt/immortalwrt",
+  "network_commit": "6003f6b8c3278a27712f4fdaaa8d1e5faa2b1f54",
+  "network_directories": [
+    "package/network/config/netifd",
+    "package/network/config/firewall4",
+    "package/network/utils/nftables",
+    "package/network/services/ppp",
+    "package/network/services/dnsmasq",
+    "package/system/ubus",
+    "package/system/rpcd",
+    "package/utils/ucode",
+    "package/network/services/uhttpd",
+    "package/libs/libubox",
+    "package/libs/libnftnl"
+  ],
+  "network_compatibility": {
+    "netifd": "Keep the existing pbs05 devtype-before-ethtool patch; exact new source still omitted devtype on virtual devices when ethtool failed",
+    "libnftnl": "nftables 1.1.7 requires libnftnl >= 1.3.2; same public tree supplies 1.3.2 and its FullCone support",
+    "ppp": "2.5.5 already checks the opened file descriptor in ppp_check_access",
+    "dnsmasq": "Current pinned procd/ujail supports the supplied Linux capabilities manifest"
+  },
+  "artifact_upstream": "naoki66/ImmortalWrt-for-Gemtek-brightspeed/releases/tag/20261128",
+  "artifact_sha256": "e8da92b4b02e1ab23b4220161cd300e7990127bec9dd684abd178ec7cde44e5d",
+  "local_versions": {
+    "luci-app-onu": "0.1.0-r6901",
+    "luci-app-pon-status": "0.1.0-r1601",
+    "luci-app-naoki66-overview": "2.0.0-r2201"
+  },
+  "preserve": [
+    "R68 driver and userspace ABI",
+    "MWAN4 frontend/backend/Chinese",
+    "native CPU 500\u20131200MHz",
+    "NPU1456 microcode",
+    "guarded PPE binding and thresholds",
+    "original PHY reset and SerDes protections"
+  ],
+  "hardware_tested": false,
+  "translations": {
+    "luci-i18n-onu-zh-cn": {
+      "source_version": "26.329.13759~e3ca310",
+      "local_version": "26.329.13759~e3ca310-r1",
+      "files": {
+        "usr/lib/lua/luci/i18n/onu.zh-cn.lmo": "3d802be6c454b6d2ff095e0c974ede680bea115d899d9bbb63bbd45a3994b06f"
+      }
+    },
+    "luci-i18n-naoki66-overview-zh-cn": {
+      "source_version": "26.324.62514~347cb9b",
+      "local_version": "26.324.62514~347cb9b-r1",
+      "files": {
+        "usr/lib/lua/luci/i18n/luci-app-naoki66-overview.zh-cn.lmo": "973a4bf9cb9b56799a409ca5f58bbf5be1d21c7f5b4830958983ed4b7dbf5765"
+      }
+    }
+  },
+  "fw4_local_release": 112801,
+  "fw4_replay": [
+    {
+      "patch": "001-add-bridge-flowtable-support.patch",
+      "code": 0,
+      "output": "patching file root/usr/share/ucode/fw4.uc\nHunk #1 succeeded at 643 (offset 68 lines).\npatching file root/usr/share/firewall4/templates/ruleset.uc\nHunk #1 succeeded at 487 (offset 18 lines).\n"
+    },
+    {
+      "patch": "010-fw4-zone-device-flowtable.patch",
+      "status": "already implemented upstream; not duplicated",
+      "evidence": "resolve_offload_devices now resolves zone.device directly, respecting invert and wildcard constraints"
+    }
+  ],
+  "kernel_updates": {
+    "basis": "Exact prepared 6b47fd4 plus isolated narrow changes; never copy released kmods",
+    "phy_behavior_evidence": "20261127/28 realtek.ko rtl826x_read_status: link && AUTONEG_ENABLE, MMD31 0xa434, negative error check, existing PHYSR decoder",
+    "pmu_evidence": "Actual same-board 20261127/28 DT: Cortex-A53 PMU, GIC PPI7 level-low; performance counters only",
+    "nvmem_evidence": "Previously reviewed maintenance 87a632a; preserve error before kfree, no board-policy change",
+    "patches": [
+      {
+        "path": "965-net-phy-realtek-read-linked-an-physr.patch",
+        "target": "drivers/net/phy/realtek/realtek_main.c",
+        "preimage_sha256": "092738b7942adb98eb5bc629ef4d600847c1f87e936d1334d21dd2cb56c66391",
+        "postimage_sha256": "5febbbe9f9b6cc09c0a0ca11c6136489fa069cf2225071c59b5920f3919939fb",
+        "patch_sha256": "107c4593066fd32deed218ac4ee7ff8767647b2a5ac72ad37de7bca89221679b",
+        "description": "net: phy: realtek: read PHYSR for linked RTL826x AN"
+      },
+      {
+        "path": "001-airoha-enable-cortex-a53-pmu.patch",
+        "target": "target/linux/airoha/dts/an7581.dtsi",
+        "preimage_sha256": "10a08a30102bd0d9a21523715684f1235eb1dfe834a0a68ae4af16a99615bd2d",
+        "postimage_sha256": "a7a238fe59f1b01c3ca3833eb5de30286cefab9f67fc1a69d8d395cba2663702",
+        "patch_sha256": "eae859571417c1c05b5105c6ba25c9487800dc0f75a3eb68df3a19ef9d471035",
+        "description": "arm64: dts: airoha: describe the EN7581 Cortex-A53 PMU"
+      },
+      {
+        "path": "967-nvmem-block-preserve-error-before-free.patch",
+        "target": "drivers/nvmem/block.c",
+        "preimage_sha256": "a7fb936bcf9b00aff0a045b482eca8e18a0f8f0f47d4f587c2c4b2d9dde623de",
+        "postimage_sha256": "6a9191775c7f7f23761090378c1c7b1d78a749f567521e1da912ed0d8a3d83f6",
+        "patch_sha256": "f2a23be1fa90da6fd15a1a8bd3d67553c7a105c20f9494a363e03e9725b2112c",
+        "description": "nvmem: block: preserve error before freeing the failed provider"
+      }
+    ],
+    "hardware_tested": false
+  },
+  "dns_atomic": "already in selected dnsmasq.init; no duplicate patch",
+  "pon_userspace_commit": "35e2d676c31f2ff510960fb03a403599d292a535",
+  "pon_drivers_commit": "e5194d2dfd169eef8f4a944fdc3f929e0287b680",
+  "firewall_policy": "Keep original dual-WAN DHCPv6 reply acceptance; network engine refresh does not narrow the existing default rule to fe80::/10"
+}

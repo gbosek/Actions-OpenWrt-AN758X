@@ -1,0 +1,8 @@
+{
+	"admin/status/naoki66-overview": {
+		"title": "系统概览",
+		"order": 15,
+		"action": { "type": "view", "path": "naoki66_overview/status" },
+		"depends": { "acl": [ "luci-app-naoki66-overview" ] }
+	}
+}

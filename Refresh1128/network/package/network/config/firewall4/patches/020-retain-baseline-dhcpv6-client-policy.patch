@@ -1,0 +1,15 @@
+Subject: [PATCH] fw4: retain the delivered dual-WAN DHCPv6 client policy
+
+Keep the prior Allow-DHCPv6 source scope while upgrading the engine;
+do not silently change ISP reply acceptance during this refresh.
+
+--- a/root/etc/config/firewall
++++ b/root/etc/config/firewall
+@@ -61,7 +61,6 @@
+ 	option name		Allow-DHCPv6
+ 	option src		wan
+ 	option proto		udp
+-	option dest_ip		fe80::/10
+ 	option dest_port	546
+ 	option family		ipv6
+ 	option target		ACCEPT

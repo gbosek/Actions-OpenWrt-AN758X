@@ -1,0 +1,1426 @@
+/* Older Argon versions still get menu icons while visiting an ONU page. */
+@import url("../../menu.d/onu.css?v=20261125p");
+
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * PON view helpers for luci-theme-argon 3.1+.
+ *
+ * Argon 3.1+ owns the palette, the radii and the card shadow, and publishes
+ * them as tokens: --surface-color / --surface-inset / --surface-active,
+ * --text-strong / --text-color / --muted-text, --border-color / --border-muted,
+ * --radius-control / --radius-pill, --section-shadow, --progress-bg /
+ * --progress-fill, --focus-ring, --section-inset / --section-gap / --field-gap
+ * / --control-gap. The theme switches their values itself for
+ * :root[data-argon-mode="dark"] and for the prefers-color-scheme query, so
+ * this file declares no palette and never tests the theme mode. A literal
+ * fallback in var() exists only for themes older than 3.1.
+ *
+ * What the theme does not ship, and what this file adds:
+ *
+ *   .onu-grid    a fixed 3 / 2 / 1 column metric grid
+ *   .onu-tile    a metric tile built from the theme card tokens
+ *   .onu-list    a dense label/value list for line details and counters
+ *   .onu-dot     a status dot that reinforces, never replaces, its label
+ *
+ * Spacing uses logical properties so one rule serves LTR and RTL; a reading is
+ * wrapped in .onu-reading, an LTR atom, so its minus sign and unit stay
+ * attached to the digits under bidi.
+ */
+
+/*
+ * Naming contract (frozen 2026-11-07)
+ *
+ *   onu-*               component namespace: CSS classes, custom properties,
+ *                       keyframes and data-* attributes owned by this file.
+ *                       e.g. .onu-tile, .onu-scan__hit, --onu-tile-accent,
+ *                       data-onu-details, @keyframes onu-scan-sheen.
+ *   pon                 the shared PON UCI config and the pon0 uplink device.
+ *   onu-internet /
+ *   onu-iptv / onu-voice  this package's own business UCI configs.
+ *   pon-* element ids   stable DOM contracts, deliberately NOT renamed:
+ *                       #pon-status, #pon-vlan-scan and its input names,
+ *                       #pon-debug-*. JS finds them by id; they are not part
+ *                       of the styling namespace.
+ *
+ * onu-* is therefore both the component prefix and a UCI package prefix -
+ * context disambiguates them; never "fix" that by renaming UCI configs.
+ * Two naming styles are intentional: short standalone names (.onu-tile) and
+ * BEM inside the VLAN scan block (.onu-scan__*). No third prefix, no third
+ * convention. New code uses onu-*; the surviving ids stay as they are.
+ */
+
+/*
+ * No plugin-side palette. The only custom property below is --onu-tile-accent,
+ * a per-tile state set from the theme's semantic colours, not a colour of our
+ * own. Six unused IP-source hues and all three mode-specific palette blocks
+ * were removed once the theme started publishing its tokens.
+ */
+
+/*
+ * Section and navigation icons (frozen 2026-11-18)
+ *
+ * Each glyph is a monochrome line icon carried as a CSS mask, so it inherits
+ * the surrounding text colour in both light and dark themes without a DOM
+ * node. The stroke inside the data-URI SVG is `black` on purpose: inside a
+ * standalone SVG document `currentColor` does not inherit the host colour, so
+ * the mask alpha - not the SVG's own paint - does the colouring here. An icon
+ * is decoration and the text beside it is the sole semantic carrier, which a
+ * CSS ::before satisfies naturally (no focus, no accessible name). State is
+ * still reported by .onu-dot[data-state] plus text, never by these glyphs.
+ */
+:root {
+	--onu-icon-activity: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E");
+	--onu-icon-cpu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12' rx='2'/%3E%3Cpath d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/%3E%3C/svg%3E");
+	--onu-icon-key-round: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='15' r='4'/%3E%3Cpath d='M10.85 12.15 21 2m-4 0h4v4'/%3E%3C/svg%3E");
+	--onu-icon-globe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18'/%3E%3C/svg%3E");
+	--onu-icon-tv: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='13' rx='2'/%3E%3Cpath d='M8 21h8'/%3E%3C/svg%3E");
+	--onu-icon-phone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92Z'/%3E%3C/svg%3E");
+	--onu-icon-scan-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 12h10'/%3E%3C/svg%3E");
+	--onu-icon-radio-tower: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3C/svg%3E");
+	--onu-icon-settings-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'/%3E%3C/svg%3E");
+	--onu-icon-route: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='19' r='3'/%3E%3Ccircle cx='18' cy='5' r='3'/%3E%3Cpath d='M6 16V8a3 3 0 0 1 3-3h5a3 3 0 0 0 3-3'/%3E%3C/svg%3E");
+	--onu-icon-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z'/%3E%3Cline x1='7' y1='7' x2='7.01' y2='7'/%3E%3C/svg%3E");
+	--onu-icon-id-card: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='4' width='20' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='2'/%3E%3Cpath d='M5.5 16a3.5 3.5 0 0 1 7 0M14 9h4M14 13h4'/%3E%3C/svg%3E");
+}
+
+/*
+ * A mask is only applied where the browser understands it; without support the
+ * heading ::before boxes below are not generated at all, so titles degrade to
+ * plain text with zero occupied space. Menu icons live in ../../menu.d/onu.css.
+ */
+@supports ((mask-image: url("")) or (-webkit-mask-image: url(""))) {
+	.cbi-section > h3[data-onu-icon]::before {
+		content: '';
+		display: inline-block;
+		flex: none;
+		inline-size: 18px;
+		block-size: 18px;
+		margin-inline-start: .5rem;
+		vertical-align: -0.25em;
+		background-color: currentColor;
+		-webkit-mask: var(--onu-icon-src, none) center/contain no-repeat;
+		mask: var(--onu-icon-src, none) center/contain no-repeat;
+	}
+
+	/* Page title (h2) must track the theme's heading size: the theme owns the
+	 * h2 font-size, so 1em keeps the glyph at the same 77-92% of the CJK ink
+	 * height (measured) no matter how a theme or a zoom level scales the title.
+	 * A fixed px box drifts to a sliver when a theme enlarges h2, and a second
+	 * px size in the narrow-screen query undid the scaling on phones. The gap
+	 * lives on the icon's trailing side only, so the title itself does not shift. */
+	.cbi-map > h2[data-onu-icon]::before {
+		content: '';
+		display: inline-block;
+		flex: none;
+		inline-size: 1.1em;
+		block-size: 1.1em;
+		margin-inline: 0 .32em;
+		vertical-align: -.16em;
+		background-color: currentColor;
+		-webkit-mask: var(--onu-icon-src, none) center/contain no-repeat;
+		mask: var(--onu-icon-src, none) center/contain no-repeat;
+	}
+
+
+	/* Section heading and page title -> glyph. */
+	.cbi-section > h3[data-onu-icon="activity"],
+	.cbi-map > h2[data-onu-icon="activity"] { --onu-icon-src: var(--onu-icon-activity); }
+	.cbi-section > h3[data-onu-icon="cpu"],
+	.cbi-map > h2[data-onu-icon="cpu"] { --onu-icon-src: var(--onu-icon-cpu); }
+	.cbi-section > h3[data-onu-icon="key-round"],
+	.cbi-map > h2[data-onu-icon="key-round"] { --onu-icon-src: var(--onu-icon-key-round); }
+	.cbi-section > h3[data-onu-icon="globe"],
+	.cbi-map > h2[data-onu-icon="globe"] { --onu-icon-src: var(--onu-icon-globe); }
+	.cbi-section > h3[data-onu-icon="tv"],
+	.cbi-map > h2[data-onu-icon="tv"] { --onu-icon-src: var(--onu-icon-tv); }
+	.cbi-section > h3[data-onu-icon="phone"],
+	.cbi-map > h2[data-onu-icon="phone"] { --onu-icon-src: var(--onu-icon-phone); }
+	.cbi-section > h3[data-onu-icon="scan-line"],
+	.cbi-map > h2[data-onu-icon="scan-line"] { --onu-icon-src: var(--onu-icon-scan-line); }
+	.cbi-section > h3[data-onu-icon="radio-tower"],
+	.cbi-map > h2[data-onu-icon="radio-tower"] { --onu-icon-src: var(--onu-icon-radio-tower); }
+	.cbi-section > h3[data-onu-icon="settings-2"],
+	.cbi-map > h2[data-onu-icon="settings-2"] { --onu-icon-src: var(--onu-icon-settings-2); }
+	.cbi-section > h3[data-onu-icon="route"],
+	.cbi-map > h2[data-onu-icon="route"] { --onu-icon-src: var(--onu-icon-route); }
+	.cbi-section > h3[data-onu-icon="tag"],
+	.cbi-map > h2[data-onu-icon="tag"] { --onu-icon-src: var(--onu-icon-tag); }
+	.cbi-section > h3[data-onu-icon="id-card"],
+	.cbi-map > h2[data-onu-icon="id-card"] { --onu-icon-src: var(--onu-icon-id-card); }
+
+}
+
+@media (max-width: 48rem) {
+	.cbi-section > h3[data-onu-icon]::before {
+		inline-size: 16px;
+		block-size: 16px;
+		margin-inline-start: .375rem;
+	}
+}
+
+.onu-grid {
+	display: grid;
+	grid-gap: var(--control-gap, 0.5rem);
+	/* A fixed 3 / 2 / 1 rhythm: auto-fit minmax() leaves a 5+1 orphan row in a
+	 * wide card, which reads as a missing tile. */
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Wide -> narrow: both rules match a narrow viewport, so the single-column
+ * one has to come last. */
+@media (max-width: 48rem) {
+	.onu-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 30rem) {
+	.onu-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.onu-tile {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	margin: 0;
+	padding: calc(var(--control-gap, 0.5rem) * 1.75) var(--field-gap, 1rem);
+	border: 1px solid var(--border-color, #dee2e6);
+	/*
+	 * A thin coloured edge gives every tile a little definition without
+	 * turning a row of six into six coloured boxes: the surface stays neutral.
+	 * border-inline-start mirrors under RTL, so the accent always sits on the
+	 * reading edge of the card.
+	 */
+	border-inline-start: 3px solid var(--onu-tile-accent, var(--border-color, #dee2e6));
+	border-radius: var(--radius-control, 0.375rem);
+	background: var(--surface-color, #fff);
+	color: var(--text-strong, #32325d);
+	box-shadow: var(--section-shadow, 0 0 0.5rem rgba(136, 152, 170, 0.1));
+}
+
+/*
+ * One accent per state, taken from Argon's own semantic colours so a custom
+ * theme accent, the light/dark switch and any future palette all follow.
+ * pending maps to --warning (amber/orange in light, yellow in dark), which is
+ * the same "near the limit" grade luci-app-pon-status uses.
+ */
+.onu-tile[data-state="ok"]      { --onu-tile-accent: var(--success, #2dce89); }
+.onu-tile[data-state="pending"] { --onu-tile-accent: var(--warning, #fb6340); }
+.onu-tile[data-state="error"]   { --onu-tile-accent: var(--danger, #f5365c); }
+.onu-tile[data-state="info"]    { --onu-tile-accent: var(--info, #11cdef); }
+
+.onu-tile > dt {
+	font-size: 0.75rem;
+	line-height: 1.25;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-tile > dd {
+	margin-block-start: 0.25rem;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--text-strong, #32325d);
+	word-break: break-word;
+}
+
+/*
+ * A measurement is carried by its number; the unit only qualifies it. Setting
+ * the unit smaller and muted keeps the reading as the focal point of the tile.
+ */
+/*
+ * The number and its unit are one LTR atom. Under RTL the bidirectional
+ * algorithm moves the minus sign and the unit around the digits otherwise
+ * (-18.42 dBm reads as 18.42 dBm -) once a status dot is placed in front.
+ * Isolating the pair keeps it intact in both directions; as a flex item it
+ * stays a single box, so the dot never lands between the number and the unit.
+ */
+.onu-reading {
+	display: inline-block;
+	direction: ltr;
+	unicode-bidi: isolate;
+	white-space: nowrap;
+}
+
+.onu-num {
+	font-size: 1.375rem;
+	font-weight: 600;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+}
+
+.onu-unit {
+	margin-inline-start: 0.25rem;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--muted-text, #626f80);
+}
+
+/*
+ * Dense label/value list. Line details and counters are lists, not grids: a
+ * dozen boxed tiles of short values read as a spreadsheet, while rows keep the
+ * eye on the values themselves. Hairlines separate the rows, nothing boxes
+ * them, so the list stays visually quieter than the headline metric grid.
+ */
+.onu-list {
+	display: grid;
+	grid-template-columns: minmax(7.5rem, 32%) 1fr;
+	align-items: baseline;
+	column-gap: 1rem;
+	margin: 0;
+}
+
+.onu-list > dt {
+	padding-block: 0.4375rem;
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-list > dd {
+	margin: 0;
+	padding-block: 0.4375rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--text-strong, #32325d);
+	word-break: break-word;
+}
+
+.onu-list > dt,
+.onu-list > dd {
+	border-block-start: 1px solid var(--border-muted, #e9ecef);
+}
+
+.onu-list > dt:first-child,
+.onu-list > dt:first-child + dd {
+	border-block-start: 0;
+}
+
+/* Counters: figures share a column start, so tabular digits line up. */
+.onu-list--numeric > dd {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Two pairs per row where there is room, so long counter groups stay short. */
+@media (min-width: 48rem) {
+	.onu-list--split {
+		grid-template-columns: minmax(7.5rem, 20%) 1fr minmax(7.5rem, 20%) 1fr;
+		column-gap: 1rem;
+	}
+
+	/* First visual row holds two pairs, so four children stay unlined. */
+	.onu-list--split > :nth-child(-n+4) {
+		border-block-start: 0;
+	}
+
+	/* Widen the gutter between the pairs, not inside a pair. */
+	.onu-list--split > dd:nth-of-type(odd) {
+		padding-inline-end: 1.5rem;
+	}
+}
+
+.onu-fold .onu-subhead {
+	padding-block: 0.875rem 0.3125rem;
+}
+
+.onu-fold-body {
+	padding-block: 0.25rem 0.75rem;
+}
+
+/*
+ * The multicast card hides its rarely used switches behind one toggle. The
+ * class wins over the theme's own row display so a hidden row cannot be
+ * revealed by a depends() refresh; the toggle removes it again.
+ */
+.onu-advanced-hidden {
+	display: none !important;
+}
+
+/*
+ * Status indication. Colour is never the only carrier of meaning: the dot is
+ * decorative (aria-hidden) and the label beside it always spells the state
+ * out in text.
+ */
+.onu-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.onu-dot {
+	flex: 0 0 auto;
+	width: 0.5rem;
+	height: 0.5rem;
+	border-radius: 50%;
+	background: var(--muted-text, #626f80);
+}
+
+.onu-dot[data-state="ok"] {
+	background: var(--success, #2dce89);
+}
+
+.onu-dot[data-state="pending"] {
+	background: var(--warning, #fb6340);
+}
+
+.onu-dot[data-state="error"] {
+	background: var(--danger, #f5365c);
+}
+
+.onu-dot[data-state="info"] {
+	background: var(--info, #11cdef);
+}
+
+/*
+ * Qualifier behind a row value. The value stays the row's answer and the note
+ * only explains it, so it is secondary text on the same line, never a second
+ * value competing for the same column.
+ */
+.onu-note {
+	margin-inline-start: 0.375rem;
+	font-size: 0.8125rem;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-note::before {
+	content: "· ";
+}
+
+/*
+ * Folded group: line details first, then the counters, grouped by topic.
+ * Expanding a fold does not switch to another visual language — the body is
+ * the same row lists the metric grid sits above.
+ */
+.onu-fold {
+	margin-inline: var(--section-inset, 1.25rem);
+	margin-block-end: var(--section-gap, 1rem);
+}
+
+.onu-fold > summary {
+	padding-block: 0.5rem;
+	cursor: pointer;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-fold > summary:hover {
+	color: var(--primary, #5e72e4);
+}
+
+.onu-fold[open] > summary {
+	margin-block-end: 0.75rem;
+	border-block-end: 1px solid var(--border-muted, #e9ecef);
+}
+
+/*
+ * Sub-heading inside a card. Argon only styles headings that are the first
+ * child of a section, so nested group headings need their own rhythm.
+ */
+.onu-subhead {
+	padding-block: 0.75rem 0.25rem;
+	padding-inline: var(--field-gap, 1rem);
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--muted-text, #626f80);
+}
+
+/* Keep the capture setting above a separate block of immediate actions.
+ * The framework toggle moves intact; its description is shown once below it.
+ * One inset aligns labels, explanations and buttons with the card content. */
+.onu-debug-actions {
+	min-width: 0;
+	max-width: 100%;
+	padding: var(--field-gap, 1rem) var(--section-inset, var(--field-gap, 1rem));
+}
+.onu-debug-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--control-gap, 0.5rem) var(--field-gap, 1rem);
+}
+.onu-debug-bar > .cbi-value {
+	flex: 0 1 auto;
+	flex-direction: row;
+	width: auto;
+	min-width: 0;
+	padding: 0;
+	line-height: normal;
+	align-items: center;
+}
+.onu-debug-bar > .cbi-value > .cbi-value-title {
+	flex: 0 1 auto;
+	width: auto;
+	padding: 0 var(--control-gap, 0.5rem) 0 0;
+	text-align: start;
+	white-space: nowrap;
+}
+.onu-debug-bar > .cbi-value > .cbi-value-field {
+	flex: 0 1 auto;
+	width: auto;
+}
+.onu-debug-bar > .cbi-value .cbi-value-description {
+	display: none;
+}
+.onu-debug-tools {
+	display: grid;
+	gap: var(--control-gap, 0.5rem);
+	margin-block-start: var(--field-gap, 1rem);
+	padding-block-start: var(--field-gap, 1rem);
+	border-block-start: 1px solid var(--border-muted, #e9ecef);
+}
+.onu-debug-tools > .cbi-page-actions {
+	justify-content: flex-start;
+	padding: 0;
+}
+.onu-debug-tools > .cbi-page-actions > .cbi-button {
+	flex: 0 1 auto;
+}
+.onu-debug-actions .onu-debug-note {
+	margin: 0.5rem 0 0;
+	padding: 0;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	color: var(--muted-text, #626f80);
+}
+.onu-debug-tools > .onu-debug-note {
+	margin: 0;
+}
+
+.onu-tags {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+/* A long mode badge must not float into the metric grid on small screens. */
+@media (max-width: 48rem) {
+	.cbi-section > h3 > .onu-tags {
+		float: none;
+		display: flex;
+		margin-block-start: 0.375rem;
+	}
+}
+
+/* Row count on a fold summary: tells whether it is worth expanding. */
+.onu-count {
+	margin-inline-start: 0.5rem;
+	padding-block: 0.0625rem;
+	padding-inline: 0.4375rem;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--surface-inset, #f4f5f7);
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: var(--muted-text, #626f80);
+}
+
+/*
+ * "PON line": the Line mode dropdown renders its own border, which duplicates the
+ * section card's border and reads as a box-in-box. Drop the dropdown's border so
+ * the card frame is the single enclosure (the "extend the card border" request).
+ *
+ * Bottom spacing: the theme gives the card no vertical padding of its own, so the
+ * last row's own rhythm is the only thing holding the control off the card's
+ * bottom border. The theme default is a full row (read as a stray blank line);
+ * zero left the dropdown flush on the border. Half a row lands in between.
+ * Scoped to this section only; the OMCI / EPON OAM cards keep their own framing.
+ */
+#cbi-pon-xpon select.cbi-input-select {
+	border: 0;
+}
+
+/*
+ * "PON line": the theme leaves .cbi-section without vertical padding, so the
+ * last control would sit flush on the card frame. Use the theme's own section
+ * gap instead of a hard-coded 4rem, so a theme that changes its spacing stays
+ * in sync; padding-block-end is the logical form for bidi.
+ * Scoped to this section only; the OMCI / EPON OAM cards keep their own framing.
+ */
+#cbi-pon-xpon {
+	padding-block-end: var(--section-gap, 1rem);
+}
+
+/*
+ * VLAN detection panel (diagnostics page).
+ *
+ * A control panel, not a form: the rows are a grid with one fixed label column,
+ * so the radio groups, the checkboxes and the range inputs all sit on the same
+ * vertical line instead of drifting with the length of their labels. The
+ * progress bar is a capsule inset from the card edges - a full-bleed bar reads
+ * as a section divider rather than as a value - and it animates both the fill
+ * and, while a scan runs, a slow sheen that says "still working" without a
+ * spinner.
+ */
+
+/*
+ * Argon gives `.cbi-section` no padding of its own: the inset lives on the
+ * elements it knows - the `> h3` title, a leading `> p`, and `.cbi-value` rows -
+ * all of them `0 var(--section-inset)`. Blocks of my own are none of those, so
+ * they sat flush against the card edge while the title was inset, which reads as
+ * "these rows overflow the card". Every direct child gets the same inset, and
+ * the last one the section's bottom gap.
+ */
+/*
+ * Padding insets the content of a block, not the block itself. That is right for
+ * text lines, but a block that paints its own background (the upstream strip)
+ * would still run edge to edge - so it is excluded here and inset with margins
+ * further down.
+ */
+.onu-scan > *:not(h3):not(.cbi-section-descr):not(.onu-scan__upstream) {
+	padding-inline: var(--section-inset, 1.25rem);
+}
+
+#pon-vlan-scan > .onu-scan__upstream {
+	margin-inline: var(--section-inset, 1.25rem);
+	padding-inline: 0.75rem;
+}
+
+.onu-scan > :last-child {
+	padding-block-end: var(--field-gap, 1rem);
+}
+
+/*
+ * Argon pads every <p> inside a section with --field-gap top and bottom. That is
+ * right for prose, but this card stacks several one-line notes in a row: the
+ * padding turned each of them into a 51px box for 19px of text and left 36px of
+ * dead space between neighbours. The card owns its own vertical rhythm here and
+ * spaces with margins, so the inherited padding is cancelled - except on the
+ * section description, which should keep matching the other cards.
+ */
+#pon-vlan-scan p:not(.cbi-section-descr):not(.onu-scan__upstream) {
+	padding-block: 0;
+}
+
+.onu-scan__row {
+	display: grid;
+	grid-template-columns: 5.5rem minmax(0, 1fr);
+	column-gap: 0.9rem;
+	row-gap: 0.25rem;
+	/* Center, not baseline: a radio/select is taller than the label, so
+	 * baseline alignment dropped the label ~24px below a tall input row while
+	 * single-line rows stayed level. Center keeps every label on its control's
+	 * optical middle regardless of widget height. */
+	align-items: center;
+	padding-block: 0.55rem;
+	border-block-start: 1px solid var(--border-muted, #e9ecef);
+}
+
+.onu-scan > .cbi-section-descr + .onu-scan__row {
+	border-block-start: 0;
+}
+
+.onu-scan__label {
+	color: var(--muted-text, #626f80);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+.onu-scan__field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem 1.1rem;
+	min-width: 0;
+}
+
+.onu-scan__field--block {
+	display: block;
+}
+
+.onu-scan__opt {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	white-space: nowrap;
+	cursor: pointer;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.onu-scan__opt input {
+	margin: 0;
+	flex: none;
+}
+
+/*
+ * Argon nudges form controls left by 0.2rem below 600px (position: relative on
+ * an id-scoped selector) to line their glyph up with body text. A card that has
+ * no horizontal padding at those widths then shows the first control half
+ * clipped by its own edge, so this component opts out. The id is here to carry
+ * the specificity that override needs without !important.
+ */
+#pon-vlan-scan .onu-scan__opt input,
+#pon-vlan-scan .onu-scan__range input {
+	position: static;
+	inset-inline-start: auto;
+}
+
+.onu-scan__range {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-scan__range input {
+	/* fixed basis, not width: the theme stretches text inputs to 100% at phone
+	 * widths, which would push the two numbers onto separate lines */
+	flex: 0 0 4.25rem;
+	width: 4.25rem;
+	padding-block: 0.25rem;
+	padding-inline: 0.35rem;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.onu-scan__range input:disabled {
+	opacity: 0.45;
+}
+
+.onu-scan__note {
+	grid-column: 2;
+	margin: 0;
+	color: var(--muted-text, #626f80);
+	font-size: 0.8rem;
+	line-height: 1.55;
+}
+
+/*
+ * A row note sits in the same grid column as its controls (grid-column: 2).
+ * Argon's `.cbi-section p` (0,1,1) pads every paragraph with --section-inset,
+ * which indented the explanation a SECOND time below the controls and added
+ * vertical slack. Scoped to the row (0,2,0) so it wins and the note lines up
+ * with the control above it, not one step deeper.
+ */
+.onu-scan__row .onu-scan__note {
+	padding: 0;
+}
+
+/*
+ * The PPPoE status region stacks a <strong> line, a note and an evidence line.
+ * They are <p> nodes inside a card, so Argon pads each 19px line into a 52px
+ * block with a second left indent. The container already carries the card
+ * inset; zero the paragraphs so the three lines form one compact, even group.
+ */
+.cbi-section.onu-scan [role="status"] p {
+	margin: 0;
+	padding: 0;
+}
+
+.onu-scan__note--foot {
+	margin-block-start: 0.9rem;
+	padding-block-start: 0.7rem;
+	border-block-start: 1px solid var(--border-muted, #e9ecef);
+}
+
+.onu-scan__actions {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+	margin-block-start: 1rem;
+}
+
+.onu-scan__actions .cbi-button {
+	margin: 0;
+	flex: none;
+	max-width: 100%;
+}
+
+.onu-scan__stat {
+	margin-inline-start: auto;
+	color: var(--muted-text, #626f80);
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* Inset capsule with the percentage beside it: never touches the card edges. */
+.onu-scan__progress-row {
+	display: flex;
+	align-items: center;
+	gap: 0.7rem;
+	margin-block-start: 0.7rem;
+	padding-inline: 0.15rem;
+}
+
+.onu-scan__progress {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 0.75rem;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--progress-bg, #e9ecef);
+	overflow: hidden;
+}
+
+.onu-scan__percent {
+	flex: none;
+	width: 3.25rem;
+	text-align: end;
+	font-size: 0.8rem;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-scan__upstream {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 0.7rem;
+	margin-block-start: 0.7rem;
+	padding-block: 0.45rem;
+	padding-inline: 0.75rem;
+	border-radius: var(--radius-control, 0.375rem);
+	background: var(--surface-inset, #f4f5f7);
+	font-size: 0.85rem;
+	line-height: 1.5;
+}
+
+.onu-scan__upstream-label {
+	color: var(--muted-text, #626f80);
+}
+
+.onu-scan__upstream-value {
+	font-weight: 500;
+	color: var(--text-strong, #32325d);
+	word-break: break-word;
+}
+
+.onu-scan__bar {
+	position: relative;
+	width: 0;
+	height: 100%;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--progress-fill, var(--primary, #5e72e4));
+	overflow: hidden;
+	transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.onu-scan__bar::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+	transform: translateX(-100%);
+	opacity: 0;
+}
+
+.onu-scan.is-running .onu-scan__bar::after {
+	opacity: 1;
+	animation: onu-scan-sheen 1.8s linear infinite;
+}
+
+@keyframes onu-scan-sheen {
+	from { transform: translateX(-100%); }
+	to   { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.onu-scan__bar {
+		transition: none;
+	}
+
+	.onu-scan__bar::after {
+		animation: none;
+		opacity: 0;
+	}
+}
+
+.onu-scan__summary {
+	margin-block-start: 0.75rem;
+	font-size: 0.9rem;
+	line-height: 1.5;
+	color: var(--text-strong, #32325d);
+}
+
+.onu-scan__summary--error {
+	color: var(--danger);
+}
+
+.onu-scan__meta {
+	margin-block-start: 0.45rem;
+	font-size: 0.8rem;
+	line-height: 1.5;
+	color: var(--muted-text, #626f80);
+}
+
+/*
+ * The read-only results (summary, upstream, meta lines) are siblings in the
+ * card, not a labelled group. Give them one quiet boundary so they read as a
+ * single result block after the controls: a hairline above the first line and
+ * a slightly smaller, uniform note size below it. The id scope keeps these
+ * id-scoped overrides ahead of the generic .cbi-section p padding rules.
+ */
+#pon-vlan-scan > .onu-scan__summary {
+	padding-block: 0.6rem 0.25rem;
+	border-block-start: 1px solid var(--border-muted, #e9ecef);
+}
+
+#pon-vlan-scan > .onu-scan__meta {
+	padding-block: 0.15rem;
+	font-size: 0.78rem;
+}
+
+.onu-scan__hits {
+	margin-block-start: 1rem;
+	overflow-x: auto;
+}
+
+.onu-scan__hits table {
+	margin: 0;
+}
+
+.onu-scan__hits .table-titles .th {
+	font-size: 0.8rem;
+	color: var(--muted-text, #626f80);
+	font-weight: 500;
+}
+
+.onu-scan__empty {
+	margin-block-start: 1rem;
+	font-size: 0.82rem;
+	line-height: 1.55;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-scan__vid {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.onu-scan__sub {
+	color: var(--muted-text, #626f80);
+	font-size: 0.8rem;
+	line-height: 1.4;
+}
+
+/*
+ * An Access-Concentrator name is one long token with no break opportunity
+ * ("JS-NJ-GL-vBRAS-CP-02.CTC.NMAN.V6000"). On a 360px phone the answer column
+ * is only 73px wide, so the tail was simply clipped and the name unreadable.
+ * overflow-wrap: anywhere is the only value that breaks inside a token.
+ */
+.onu-scan__hit-answer,
+.onu-scan__hit-answer > div,
+.onu-scan__sub {
+	overflow-wrap: anywhere;
+}
+
+.onu-scan__observed {
+	list-style: none;
+	margin-block-start: 0.1rem;
+	padding: 0;
+	width: 100%;
+}
+
+.onu-scan__observed li {
+	display: grid;
+	grid-template-columns: 5.5rem 5.75rem minmax(0, 1fr);
+	column-gap: 0.9rem;
+	padding-block: 0.15rem;
+	font-size: 0.82rem;
+	align-items: baseline;
+}
+
+.onu-scan__observed .onu-scan__frames,
+.onu-scan__observed .onu-scan__what {
+	color: var(--muted-text, #626f80);
+	font-variant-numeric: tabular-nums;
+}
+
+.onu-scan__observed .onu-scan__frames {
+	white-space: nowrap;
+}
+
+/* One narrower layout at 48rem, another at 30rem. No data column is hidden:
+ * the frame count gets a shorter line instead of disappearing. */
+@media (max-width: 48rem) {
+	.onu-scan__row {
+		grid-template-columns: 1fr;
+	}
+
+	/* buttons and the counter no longer fit on one line: give the counter its
+	 * own row instead of letting it push past the card edge */
+	.onu-scan__stat {
+		margin-inline-start: 0;
+		flex-basis: 100%;
+	}
+
+	.onu-scan__note {
+		grid-column: 1;
+	}
+
+	.onu-scan__observed li {
+		grid-template-columns: 3.75rem 4.5rem minmax(0, 1fr);
+		column-gap: 0.5rem;
+	}
+
+	.onu-scan__observed .onu-scan__frames {
+		white-space: normal;
+	}
+}
+
+/*
+ * Hit list. Deliberately not <table class="table">: the theme turns that class
+ * into block rows and drops the header on narrow screens, which destroys a
+ * four column answer list. A grid keeps one line per hit at every width.
+ */
+.onu-scan__hits {
+	margin-block-start: 1.25rem;
+}
+
+.onu-scan__hit {
+	display: grid;
+	grid-template-columns: 5.5rem 5rem minmax(0, 1fr) auto;
+	column-gap: 0.9rem;
+	align-items: center;
+	padding-block: 0.55rem;
+	border-block-start: 1px solid var(--border-muted, #e9ecef);
+}
+
+.onu-scan__hit--head {
+	border-block-start: 0;
+	padding-block-end: 0.35rem;
+	color: var(--muted-text, #626f80);
+	font-size: 0.78rem;
+}
+
+.onu-scan__hit-rows .onu-scan__hit:last-child {
+	border-block-end: 1px solid var(--border-muted, #e9ecef);
+}
+
+.onu-scan__hit-proto {
+	font-size: 0.85rem;
+	color: var(--muted-text, #626f80);
+}
+
+.onu-scan__hit-action {
+	text-align: end;
+	white-space: nowrap;
+}
+
+.onu-scan__hit-action .cbi-button {
+	padding-block: 0.3rem;
+	padding-inline: 0.7rem;
+	font-size: 0.8rem;
+	line-height: 1.4;
+}
+
+@media (max-width: 48rem) {
+	.onu-scan__hit,
+	.onu-scan__hit--head {
+		grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+		row-gap: 0.25rem;
+	}
+
+	/* The probe column is kept: it drops below the answer instead of being
+	 * hidden, so a narrow screen never loses the protocol that answered. */
+	.onu-scan__hit-vlan { grid-column: 1; grid-row: 1 / span 2; }
+	.onu-scan__hit-answer { grid-column: 2; grid-row: 1; }
+	.onu-scan__hit-proto { grid-column: 2; grid-row: 2; }
+	.onu-scan__hit-action { grid-column: 3; grid-row: 1 / span 2; }
+
+	/* Column headers are labels, not data: two of them can go. */
+	.onu-scan__hit--head span:nth-child(2),
+	.onu-scan__hit--head span:nth-child(4) {
+		display: none;
+	}
+}
+
+/*
+ * On a phone the answer column and the button cannot share a line: the button
+ * needs ~140px, which leaves the concentrator name ~73px and it breaks into
+ * four lines. Give the answer the full width and drop the button to its own
+ * right-aligned line instead. 32rem covers 430px phones as well, where the
+ * three-column version still squeezed the name onto three lines.
+ */
+@media (max-width: 30rem) {
+	.onu-scan__hit,
+	.onu-scan__hit--head {
+		grid-template-columns: 4.5rem minmax(0, 1fr);
+		row-gap: 0.35rem;
+	}
+
+	.onu-scan__hit-vlan { grid-column: 1; grid-row: 1 / span 3; }
+	.onu-scan__hit-answer { grid-column: 2; grid-row: 1; }
+	.onu-scan__hit-proto { grid-column: 2; grid-row: 2; }
+	.onu-scan__hit-action {
+		grid-column: 2;
+		grid-row: 3;
+		justify-self: end;
+	}
+}
+
+.onu-scan.is-halted .onu-scan__bar {
+	background: var(--warning);
+}
+
+/*
+ * Line context chips: service / traffic / route / dial. These answer "which
+ * layer is broken", which a VLAN sweep alone cannot - and they are the three
+ * fingerprints from the field report (tx climbing while rx stays 0, a session
+ * with no default route, a ppp-up hook that died before notifying netifd).
+ * Severity is carried by the value colour only; the chip keeps its neutral
+ * surface so a row of them still reads as one block.
+ */
+.onu-scan__ctx {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem 0.55rem;
+	margin-block: 0.15rem 0.35rem;
+}
+
+.onu-scan__chip {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	max-width: 100%;
+	min-width: 0;
+	padding-block: 0.2rem;
+	padding-inline: 0.6rem;
+	border-radius: var(--radius-pill, 999px);
+	background: var(--surface-inset, #f4f5f7);
+	font-size: 0.8rem;
+	line-height: 1.55;
+}
+
+.onu-scan__chip-label {
+	color: var(--muted-text, #626f80);
+	white-space: nowrap;
+}
+
+.onu-scan__chip-value {
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+.onu-scan__chip.is-warn .onu-scan__chip-value {
+	color: var(--warning);
+}
+
+.onu-scan__chip.is-error .onu-scan__chip-value {
+	color: var(--danger);
+}
+
+/*
+ * Keyboard focus. These are hand-built controls, so the theme's form-control
+ * focus rule does not reach them. The ring colour is the theme's own token and
+ * flips with light/dark; :focus-visible keeps it off mouse clicks.
+ */
+.onu-fold > summary:focus-visible,
+.onu-scan__opt input:focus-visible,
+.onu-scan__range input:focus-visible,
+.onu-scan__hit-action .cbi-button:focus-visible,
+.onu-scan__actions .cbi-button:focus-visible {
+	outline: 2px solid var(--focus-ring, #3446ab);
+	outline-offset: 2px;
+}
+
+/* Bare numeric tokens are LTR atoms too, like .onu-reading. */
+.onu-scan__vid,
+.onu-scan__percent,
+.onu-scan__frames,
+.onu-scan__stat,
+.onu-num {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+/* Counter columns are figures only; keep their direction under RTL as well. */
+.onu-list--numeric > dd {
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+[dir="rtl"] .onu-scan.is-running .onu-scan__bar::after {
+	animation-name: onu-scan-sheen-rtl;
+}
+
+@keyframes onu-scan-sheen-rtl {
+	from { transform: translateX(100%); }
+	to   { transform: translateX(-100%); }
+}
+
+/* CLI output is untrusted text: it is escaped in JS before reaching rawhtml.
+ * These are the three states of a live-state row - helper failed, nothing
+ * reported, or the escaped output itself - all using theme tokens. */
+.onu-cli-output {
+	margin: 0;
+	padding: var(--control-gap, 0.5rem) var(--field-gap, 1rem);
+	border-radius: var(--radius-control, 0.375rem);
+	background: var(--surface-inset, #f4f5f7);
+	color: var(--text-strong, #32325d);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/*
+ * Argon gives every p inside a section a section-inset padding. A live-state
+ * line sits in a form row that already owns its alignment, so beat that
+ * selector's specificity: otherwise the one-line note becomes a 51px block.
+ */
+.cbi-section p.onu-cli-state,
+.onu-cli-state {
+	margin: 0;
+	padding: 0;
+	color: var(--muted-text, #626f80);
+	font-size: 0.875rem;
+}
+
+/*
+ * A read fault belongs inside the card, above the grid. Argon's
+ * .alert-message is a fixed, centred 20rem overlay (only its direct child of
+ * #maincontent is reset to static), so reusing it here would pile every
+ * failing line into one floating toast in the middle of the viewport.
+ * Build a row instead, using the theme's own feedback colours; the accent
+ * line is the same state language as the metric tiles.
+ */
+.onu-error-banner {
+	margin-inline: var(--section-inset, 1.25rem);
+	margin-block-end: var(--field-gap, 1rem);
+	padding: var(--control-gap, 0.5rem) var(--field-gap, 1rem);
+	border-inline-start: 3px solid var(--danger, #f5365c);
+	border-radius: var(--radius-control, 0.375rem);
+	background: var(--error-bg, #fb6340);
+	color: var(--feedback-text, var(--text-strong, #32325d));
+	font-size: 0.875rem;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+/*
+ * Argon 3.1+ ships .visually-hidden. Keep a local fallback so the status
+ * page's polite fault announcer never turns into visible text on a theme
+ * that does not define the class.
+ */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Keep settings readable within their card at narrow widths and high zoom. */
+.onu-settings {
+	/* One measure for every single-line control. Selects, text fields and
+	 * secret fields used to be sized separately (16rem / 18rem / 18rem minus
+	 * the reveal button), so a column of mixed controls ended in three
+	 * different right edges. A single token gives the whole field column one
+	 * straight right boundary - the "align it straight" fix. */
+	--onu-field-width: 18rem;
+
+	/*
+	 * Argon reserves 23rem for the label column (12rem at this viewport) and
+	 * right-aligns its text. The longest label we actually ship measures
+	 * 112px, so that column wasted ~80px and every label's text started at a
+	 * different x - the "left side is ragged" complaint. Narrow the column to
+	 * fit real content and start-align the text, so all labels share one left
+	 * edge and the controls follow immediately after.
+	 */
+	--onu-label-width: 9rem;
+	--form-label-width: var(--onu-label-width);
+}
+
+.onu-settings,
+.onu-settings .cbi-section,
+.onu-settings .cbi-section-node,
+.onu-settings .cbi-value,
+.onu-settings .cbi-value-field {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+.onu-settings .cbi-value-title,
+.onu-settings .cbi-value-description,
+.onu-settings .cbi-section-descr,
+.onu-settings .cbi-value-field {
+	overflow-wrap: anywhere;
+}
+
+.onu-settings .cbi-value-description {
+	max-inline-size: 52rem;
+	line-height: 1.6;
+}
+
+/*
+ * Start-align the label text so every row begins on the same vertical line.
+ * Scoped inside the card's @container: below 40rem Argon already stacks the
+ * label above the field and sets text-align:start itself, so this is a no-op
+ * there - no extra narrow-screen rule needed.
+ */
+.onu-settings .cbi-value > .cbi-value-title {
+	text-align: start;
+}
+
+.onu-settings .cbi-value-title {
+	white-space: normal;
+	line-height: 1.5;
+}
+
+.onu-settings .cbi-value-field > div,
+.onu-settings .cbi-input-text,
+.onu-settings .cbi-input-select,
+.onu-settings .cbi-dropdown,
+.onu-settings select,
+.onu-settings textarea {
+	box-sizing: border-box;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+}
+
+/*
+ * All single-line controls share one width so their right edges line up,
+ * regardless of widget type. :is() keeps the four selectors at one specificity.
+ */
+.onu-settings .cbi-value-field :is(select, .cbi-dropdown, input.cbi-input-text, input.cbi-input-password) {
+	width: var(--onu-field-width);
+	inline-size: var(--onu-field-width);
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+/* LuCI's touch renderer sets inline left/right offsets to span the viewport.
+ * With Argon's persistent iPad sidebar, the option labels then sit behind the
+ * sidebar. Keep this list aligned with its control on touch and desktop alike.
+ * !important overrides only those two offsets written by ui.Dropdown. */
+.onu-settings .cbi-dropdown[open] > ul.dropdown {
+	left: 0 !important;
+	right: auto !important;
+	width: 100%;
+	min-width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+/* The reveal button is a sibling of the password input inside .control-group;
+ * the GROUP is the control that must match the field width, not the bare input. */
+.onu-settings .cbi-value-field .control-group:has(> .cbi-input-password) {
+	width: var(--onu-field-width);
+	inline-size: var(--onu-field-width);
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+/* Inside that group the input flexes to fill what the reveal button leaves.
+ * box-sizing:border-box here keeps its border inside the flexed track. */
+.onu-settings .cbi-value-field .control-group > input.cbi-input-password {
+	flex: 1 1 0;
+	width: 0;
+	inline-size: 0;
+	box-sizing: border-box;
+}
+
+.onu-settings .cbi-section-table {
+	table-layout: fixed;
+	width: 100%;
+}
+
+.onu-settings .cbi-section-table .cbi-value-field > div {
+	width: 100%;
+}
+
+.onu-settings .cbi-section-table th {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/*
+ * The service toggle keeps its accent line, but as an inset shadow rather
+ * than a border: a border adds 3px to the row's box and pushed this row's
+ * label 3px right of every other row (443 vs 440 on device). An inset shadow
+ * paints the identical line without occupying layout, so all label edges
+ * land on the same column.
+ */
+.onu-settings .onu-service-toggle {
+	border-inline-start: 0;
+	box-shadow: inset 3px 0 0 var(--primary, #5e72e4);
+}
+
+.onu-settings .onu-service-toggle .cbi-value-title {
+	font-weight: 600;
+}
+
+.onu-settings .onu-service-toggle .cbi-checkbox {
+	display: inline-flex;
+	align-items: center;
+	gap: .75rem;
+	min-block-size: 2.75rem;
+}
+
+.onu-settings .onu-service-toggle input[type="checkbox"] {
+	/* The theme fixes checkbox dimensions with !important. */
+	width: 1.25rem !important;
+	height: 1.25rem !important;
+	flex: 0 0 auto;
+}
+
+.onu-settings .onu-service-toggle .cbi-checkbox > label {
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.onu-settings textarea {
+	inline-size: 100%;
+	max-inline-size: 48rem;
+}
+
+.onu-settings .cbi-page-actions,
+.onu-settings .cbi-tabmenu {
+	flex-wrap: wrap;
+}
+
+/*
+ * Board data: the backup / restore buttons belong with the field column, not
+ * pinned to the bottom-right corner. Argon's .cbi-page-actions justifies its
+ * buttons to flex-end, which stranded them half a card away from the "Board
+ * image" label and out of line with the inputs above. Left-align just this
+ * block (id-scoped so save/apply bars elsewhere keep their own alignment);
+ * the row's field already starts at the same edge as the other controls.
+ */
+#cbi-pon-board-_file_action .cbi-page-actions {
+	justify-content: flex-start;
+}
+
+/*
+ * This is the last row in the card, and Argon gives .cbi-section no vertical
+ * padding: the buttons sat flush on the card's bottom border (measured gap 0).
+ * Restore one section-gap of breathing room below them. id-scoped, so no
+ * other form's last row is touched.
+ */
+#cbi-pon-board-_file_action {
+	padding-block-end: var(--section-gap, 1rem);
+}
+
+.onu-settings .cbi-button,
+.onu-settings .cbi-tabmenu a {
+	max-inline-size: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+	.onu-settings .cbi-value-field {
+		margin-inline-start: 0;
+	}
+
+	.onu-settings .cbi-section-table-row > .cbi-value-field {
+		flex: 1 1 100%;
+		width: 100%;
+	}
+}

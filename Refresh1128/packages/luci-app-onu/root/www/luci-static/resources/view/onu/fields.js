@@ -1,0 +1,2 @@
+'use strict';'require baseclass';return baseclass.extend({limit:function(option,maximum){var renderWidget=option.renderWidget;option.maxlength=maximum;option.renderWidget=function(){return Promise.resolve(renderWidget.apply(this,arguments)).then(function(node){var input=node.querySelector('input:not([type="hidden"])');if(input)
+input.setAttribute('maxlength',maximum);return node;});};return option;}});

@@ -1,0 +1,164 @@
+{
+  "luci-app-onu": {
+    "version": "0.1.0-r69",
+    "depends": "airoha-ponctl airoha-pond firewall4 flock ip-bridge ip-full jshn jsonfilter kmod-nf-conntrack-bridge kmod-nft-bridge kmod-nft-offload libc luci-base mtd nand-utils omcproxy ppp-mod-pppoe pppoe-discovery tcpdump ubi-utils",
+    "files": {
+      "etc/config/onu-internet": {
+        "sha256": "bc5384b205c2e6fbb4ae6edd4257bb3a7ff7d416023ddf11ce4f3be7da719f24"
+      },
+      "etc/config/onu-iptv": {
+        "sha256": "f02edfef88cf8081daf54f5fd7d78290e15f2fe6d742f5c9906a94f9c054c77f"
+      },
+      "etc/config/onu-voice": {
+        "sha256": "dc4c07a440433082cfb1eb88fb5b38502ba9f90eecdbac0656d08d2e1186a2ca"
+      },
+      "etc/hotplug.d/iface/25-iptv-trunk-multicast": {
+        "sha256": "350d1c6475b5afbd779d9f3e6fde25a64fcb166bb2051eda1fe63b41e0b6a0b9"
+      },
+      "etc/init.d/internet": {
+        "sha256": "fb7658995bfa11583b0742d922fa8c06d838b6f37945d3bbd175333b0903b73c"
+      },
+      "etc/init.d/iptv": {
+        "sha256": "d23df9709b67ad0e4d499ac76c0c22e2e66c0c1163b29d44b8895903fd225f41"
+      },
+      "etc/init.d/voice": {
+        "sha256": "850db1edd2ea225192e823f5e92c59775f784e86a845030a0ede569d4610717d"
+      },
+      "usr/libexec/airoha-pon-data": {
+        "sha256": "8460bdcab542a8e6b7109e1c854d5c31f9aee38b22398864d7a34877fa3cd9ff"
+      },
+      "usr/libexec/internet-apply": {
+        "sha256": "1b6e032bf8777c4e945888c6a2929bc2911eaa37725e321c25c6dabf667096d0"
+      },
+      "usr/libexec/iptv-apply": {
+        "sha256": "ed5514b5064aaa5d786dec615f9747f6effbc37709274bf9fde061551a10a7c1"
+      },
+      "usr/libexec/iptv-status": {
+        "sha256": "dd4a49cdc6a737d8c31ad7b6a0fb85bacde835972d2c72150c2de41eb49e96dd"
+      },
+      "usr/libexec/iptv-trunk-multicast": {
+        "sha256": "fbe2d7adf52e6a3490bf8c2157e9535f1a78ba0d929a3647d5a64990486bd5da"
+      },
+      "usr/libexec/onu-lan-ownership.sh": {
+        "sha256": "edf48a436648deafffeafaa9e31ced9de01d2f1aefa92239a1f3f4e66f03dfdd"
+      },
+      "usr/libexec/onu-vlan-scan": {
+        "sha256": "9431ded561399b4e70f3fea6010b6c777072f247ff3af55efd58b9fe85c3b329"
+      },
+      "usr/libexec/pon-board-identity": {
+        "sha256": "72a2ba36ba7c0160e3d49f7e58cd2f78698d522ff818b474473a2e6b3bf4d9cc"
+      },
+      "usr/libexec/pon-identity-image": {
+        "sha256": "e1edd8e4a2aaa290506dda1b065db1b9c2c124f425fba4c601de8606a2cc004f"
+      },
+      "usr/libexec/voice-apply": {
+        "sha256": "3ff32503724452ae6470b21bb186a0d1cf310346f7c816aa04abbf4380406be3"
+      },
+      "usr/share/luci/menu.d/luci-app-onu.json": {
+        "sha256": "7a6a41312a1d4dc7c48700bbc0c6f4436fd8d844729343a56eae4daa0e4d8ae8"
+      },
+      "usr/share/rpcd/acl.d/luci-app-onu.json": {
+        "sha256": "dd3687a4d700b2ab3bcf688af4a3597db2b8ccea35b1f72b31690418d0893d30"
+      },
+      "www/luci-static/resources/menu.d/onu.css": {
+        "sha256": "21b28e0a1d4b4fa8bd2459e9bf47340b53f2bb6dbdb4a9d59b9ea157841bd354"
+      },
+      "www/luci-static/resources/view/onu/config.js": {
+        "sha256": "d2c5bc4e9aa1b76374b7171c0b1a94961ce08ea8210cf21aaba98b0c45ad7ef7"
+      },
+      "www/luci-static/resources/view/onu/diagnostics.js": {
+        "sha256": "1e774e4bc0f0db3b5cb4d26c209843e0f0e49c9a9e9824e5f2c29ef9b75d7ec8"
+      },
+      "www/luci-static/resources/view/onu/fields.js": {
+        "sha256": "5b70518d83b769ffe9cd520e2162043cd3b19246303b82990fd350ba82494a08"
+      },
+      "www/luci-static/resources/view/onu/hardware.js": {
+        "sha256": "d2c5bc4e9aa1b76374b7171c0b1a94961ce08ea8210cf21aaba98b0c45ad7ef7"
+      },
+      "www/luci-static/resources/view/onu/identity.js": {
+        "sha256": "5ab25245bb9827f8d20fa0fe68b74aebe4945e2d7d884a79b731d5f4ff8cb712"
+      },
+      "www/luci-static/resources/view/onu/internet.js": {
+        "sha256": "c9e8152100cb6ec3e75d88167c0ed476804d56f632f7554dda212465d3d1c405"
+      },
+      "www/luci-static/resources/view/onu/iptv.js": {
+        "sha256": "a1e40daf1f0d2b83a03cf118ca6dc1f2069f1e364b95580093cacf06ed749483"
+      },
+      "www/luci-static/resources/view/onu/mode.js": {
+        "sha256": "cff8baa6420ca88f515920e23272dda00f613338716de97944bb22c035c9c7cf"
+      },
+      "www/luci-static/resources/view/onu/onu.css": {
+        "sha256": "a038f4d87ec8abde1d7f724f12ef348b365da497faf20c4f509d240f46c9468b"
+      },
+      "www/luci-static/resources/view/onu/status.js": {
+        "sha256": "65bbe78e43bcab1ba6f3ce35ef8138b9f148336f0a6d8bc7b4c52ad77d913466"
+      },
+      "www/luci-static/resources/view/onu/voice.js": {
+        "sha256": "2a6254d3b765a661b0b87d78a57797bf3b9b788a2a7f8a5b1014365f6e988d11"
+      }
+    }
+  },
+  "luci-app-pon-status": {
+    "version": "0.1.0-r16",
+    "depends": "airoha-ponctl libc luci-base luci-mod-status",
+    "files": {
+      "usr/share/rpcd/acl.d/luci-app-pon-status.json": {
+        "sha256": "5bfb1746a8b98ee8e4361fe0a685daaf9d22cf6f7db56e6123d99d5ca4cef8e1"
+      },
+      "www/luci-static/resources/view/status/include/29a_pon.js": {
+        "sha256": "2d6f40948cc93b2ed25cf6d6e8db05bb66f9535650878e0eaf2a5cbf5eff46dc"
+      }
+    }
+  },
+  "luci-app-naoki66-overview": {
+    "version": "2.0.0-r22",
+    "depends": "kmod-br-netfilter libc luci-base ucode-mod-fs ucode-mod-uloop",
+    "files": {
+      "etc/config/naoki66-overview": {
+        "sha256": "f47ba98a15866c711ba2b27c903425def4de54f8d42c706f1a65f5f62d099295"
+      },
+      "etc/init.d/naoki66-overview": {
+        "sha256": "d3a0d7bb97c5988194dbc6f8fbea9df3edc9caf6a13cd92d501da985f308d9dd"
+      },
+      "etc/init.d/npu-jitter": {
+        "sha256": "b72d9413af3efc57b13dda697a53b3172a1b6f7d8c3452e9cf2b816c4904dfde"
+      },
+      "etc/rc.d/S89naoki66-overview": {
+        "symlink": "../init.d/naoki66-overview"
+      },
+      "lib/upgrade/keep.d/luci-app-naoki66-overview": {
+        "sha256": "ed5a1ad0dc3a654bd1ee542a1b49f35ab1d5ff44437c7382197943038afabff5"
+      },
+      "usr/libexec/airoha-cpu-history.uc": {
+        "sha256": "fb32924235db527e224215513594e47cc95d898accc17b0cecdebff910f70436"
+      },
+      "usr/libexec/airoha-ppe.awk": {
+        "sha256": "783b9010156f2d6c31f2e2f8f3462bf1bdc206a8e9400413a793d71016eeee93"
+      },
+      "usr/libexec/npu-jitter-daemon": {
+        "sha256": "bc5677c88eb303bc9a2d16dc5fdabe171b8c65104b4999e44da20d12d2732cc5"
+      },
+      "usr/libexec/rpcd/airoha-common.sh": {
+        "sha256": "3add67a854dfd9231e5acec6689edc080df217bc06093963d04753da6b2ca01b"
+      },
+      "usr/libexec/rpcd/luci.naoki66_overview": {
+        "sha256": "dcb130358862bd58e21eb32fdad8f77142584ee663c64fc2a4b124fffabcde58"
+      },
+      "usr/share/luci/menu.d/luci-app-naoki66-overview.json": {
+        "sha256": "762d2dfb74dfb611606fae3fecf1d196f861cc7b82967f1f957db1840d35ecf8"
+      },
+      "usr/share/rpcd/acl.d/luci-app-naoki66-overview.json": {
+        "sha256": "7fff7d5cf7bacfe4bf81c0343ccb170a84bf1472d08c1347dc270c32ff0f241f"
+      },
+      "www/luci-static/resources/view/airoha/ds-tokens.js": {
+        "sha256": "68302a302585199a8661a44fef9eb09c44c80543dd5c431aebe9b233e9f1a685"
+      },
+      "www/luci-static/resources/view/airoha/ui.js": {
+        "sha256": "90a65c5d14ea126eed512fc67b0293f4a652ec9855a52cfdb05b7fefab0f271c"
+      },
+      "www/luci-static/resources/view/naoki66_overview/status.js": {
+        "sha256": "10f0721348e91652cc6a28f565c8a4863387e1977e59adb9de9b82cd90c4dc65"
+      }
+    }
+  }
+}

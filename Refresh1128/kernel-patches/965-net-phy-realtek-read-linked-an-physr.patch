@@ -1,0 +1,24 @@
+Subject: [PATCH] net: phy: realtek: read PHYSR for linked RTL826x AN
+
+--- a/drivers/net/phy/realtek/realtek_main.c
++++ b/drivers/net/phy/realtek/realtek_main.c
+@@ -3489,6 +3489,19 @@
+ 		ret = genphy_c45_read_pma(phydev);
+ 		if (ret < 0)
+ 			return ret;
++	}
++
++	/* Read the actual negotiated copper state, not just the common AN modes.
++	 * This mirrors the verified Naoki66 20261127/28 module's linked-AN
++	 * MMD31 PHYSR read, while retaining this tree's reset/SerDes handling.
++	 */
++	if (phydev->link && phydev->autoneg == AUTONEG_ENABLE) {
++		status = phy_read_mmd(phydev, MDIO_MMD_VEND2,
++				      RTL822X_VND2_C22_REG(RTL_PHYSR));
++		if (status < 0)
++			return status;
++
++		rtlgen_decode_physr(phydev, status);
+ 	}
+ 
+ 	return genphy_c45_read_mdix(phydev);

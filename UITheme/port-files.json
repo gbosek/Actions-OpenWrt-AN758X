@@ -1,7 +1,7 @@
 {
   "LICENSES/Apache-2.0": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
   "LICENSES/GPL-3": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-  "Makefile": "508e4ceaff786a8827e22e2e69cdf0e4bc2c1e4816f5e5fc37da1d93043b30a6",
+  "Makefile": "1a98f26ffcc0a0792335f461cb2f592ed7d645c2a7c67fbcad98ae9cb828f993",
   "root/etc/config/naoki66": "51d08c46d765437d6b3818b3d575fbed8d1453501897c5f66165fb4b87301248",
   "root/etc/config/vantage": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "root/etc/uci-defaults/30_luci-theme-naoki66": "7edf3fcb96b21e986fea39339d8d43e0bd8431eff920aeb2afce3e2e59c0bef0",

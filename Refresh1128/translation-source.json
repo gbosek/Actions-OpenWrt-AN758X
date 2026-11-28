@@ -1,0 +1,16 @@
+{
+  "luci-i18n-onu-zh-cn": {
+    "source_version": "26.329.13759~e3ca310",
+    "local_version": "26.329.13759~e3ca310-r1",
+    "files": {
+      "usr/lib/lua/luci/i18n/onu.zh-cn.lmo": "3d802be6c454b6d2ff095e0c974ede680bea115d899d9bbb63bbd45a3994b06f"
+    }
+  },
+  "luci-i18n-naoki66-overview-zh-cn": {
+    "source_version": "26.324.62514~347cb9b",
+    "local_version": "26.324.62514~347cb9b-r1",
+    "files": {
+      "usr/lib/lua/luci/i18n/luci-app-naoki66-overview.zh-cn.lmo": "973a4bf9cb9b56799a409ca5f58bbf5be1d21c7f5b4830958983ed4b7dbf5765"
+    }
+  }
+}

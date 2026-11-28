@@ -19,3 +19,4 @@ define Package/luci-theme-naoki66/conffiles
 endef
 
 include $(TOPDIR)/feeds/luci/luci.mk
+# call BuildPackage (required by the package metadata scanner)

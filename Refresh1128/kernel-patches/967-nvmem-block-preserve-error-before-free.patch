@@ -1,0 +1,23 @@
+Subject: [PATCH] nvmem: block: preserve error before freeing the failed provider
+
+--- a/drivers/nvmem/block.c
++++ b/drivers/nvmem/block.c
+@@ -71,6 +71,7 @@
+ 	struct device_node *np = dev_of_node(dev);
+ 	struct nvmem_config config = {};
+ 	struct blk_nvmem *bnv;
++	int err;
+ 
+ 	/* skip devices which do not have a device tree node */
+ 	if (!np)
+@@ -122,8 +123,9 @@
+ 		dev_err_probe(&bdev->bd_device, PTR_ERR(bnv->nvmem),
+ 			      "Failed to register NVMEM device\n");
+ 
++		err = PTR_ERR(bnv->nvmem);
+ 		kfree(bnv);
+-		return PTR_ERR(bnv->nvmem);
++		return err;
+ 	}
+ 
+ 	mutex_lock(&devices_mutex);

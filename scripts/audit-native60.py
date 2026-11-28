@@ -42,8 +42,10 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  # requires privileges unavailable on an ordinary GitHub-hosted runner.
  # Keep check=True: other extraction errors must still fail the audit.
  subprocess.run([unpack,'-no-progress','-d',str(root),'-excludes',str(sq),'dev'],check=True,stdout=subprocess.DEVNULL)
- subprocess.run([sys.executable,str(P/'Native60/check-image.py'),str(S),'--root',str(root)],check=True)
- required=['usr/libexec/rpcd/luci.airoha_npu','www/luci-static/resources/view/airoha_npu/status.js','www/luci-static/resources/view/status/include/29a_pon.js','lib/firmware/rtl8261n.bin','lib/modules/6.18.60/realtek.ko','etc/native60-source.json']
+ refreshed=(root/'etc/refresh1128-source.json').is_file()
+ subprocess.run([sys.executable,str(P/('Refresh1128/check-image.py' if refreshed else 'Native60/check-image.py')),str(S),'--root',str(root)],check=True)
+ required=['usr/libexec/rpcd/'+('luci.naoki66_overview' if refreshed else 'luci.airoha_npu'),'www/luci-static/resources/view/'+('naoki66_overview' if refreshed else 'airoha_npu')+'/status.js','www/luci-static/resources/view/status/include/29a_pon.js','lib/firmware/rtl8261n.bin','lib/modules/6.18.60/realtek.ko','etc/native60-source.json']
+ if refreshed:required+=['etc/refresh1128-source.json','etc/uci-defaults/zz-naoki66-ui']
  required += ['etc/uci-defaults/99-native60','etc/phy-rtl826x-source.json']
  hashes={n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in required}
  assert json.loads((root/'etc/native60-source.json').read_text())==(json.loads((P/'Native60/source.json').read_text())|{'variant':os.environ['ROUTING_VARIANT']}),'Image component pins differ from expected build source'
@@ -56,11 +58,16 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  # Audit the actual FIT DTB as well as the prepared source.
  dtb=O/'board.dtb';dtb.write_bytes(blobs['flat_dt'])
  dtstext=subprocess.check_output(['dtc','-I','dtb','-O','dts',str(dtb)],text=True,stderr=subprocess.DEVNULL)
+ if refreshed:
+  assert 'arm,cortex-a53-pmu' in dtstext
+  if not a.recovered_image:
+   kconfig=next((S/'build_dir').glob('target-*/linux-airoha_an7581/linux-6.18.60/.config')).read_text().splitlines()
+   assert {'CONFIG_PERF_EVENTS=y','CONFIG_ARM_PMU=y','CONFIG_ARM_PMUV3=y'}<=set(kconfig),'Cortex-A53 PMU driver unavailable'
  hz=[(int(hi,16)<<32)|int(lo,16) for hi,lo in re.findall(r'opp-hz = <0x([0-9a-f]+) 0x([0-9a-f]+)>',dtstext)]
  assert hz and max(hz)<=1200000000,hz
  dtb.unlink()
  assert not (root/'www/luci-static/resources/view/status/include/15_xg2010g_pon.js').exists()
- for rel in ['usr/libexec/rpcd/luci.airoha_npu','etc/init.d/airoha-npu']:assert (root/rel).stat().st_mode&0o111,rel
+ for rel in ([required[0],'etc/init.d/naoki66-overview'] if refreshed else ['usr/libexec/rpcd/luci.airoha_npu','etc/init.d/airoha-npu']):assert (root/rel).stat().st_mode&0o111,rel
  firmware_hash=hashlib.sha256((root/'lib/firmware/rtl8261n.bin').read_bytes()).hexdigest();assert firmware_hash=='ae1963b2a84a17eaa2fb9052591bdb5152838feda045d7313f45a8608b918533'
  module=(root/'lib/modules/6.18.60/realtek.ko').read_bytes();assert b'vermagic=6.18.60 ' in module
  phy_meta=json.loads((root/'etc/phy-rtl826x-source.json').read_text())

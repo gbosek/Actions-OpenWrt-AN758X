@@ -1,0 +1,33 @@
+{
+  "basis": "Exact prepared 6b47fd4 plus isolated narrow changes; never copy released kmods",
+  "phy_behavior_evidence": "20261127/28 realtek.ko rtl826x_read_status: link && AUTONEG_ENABLE, MMD31 0xa434, negative error check, existing PHYSR decoder",
+  "pmu_evidence": "Actual same-board 20261127/28 DT: Cortex-A53 PMU, GIC PPI7 level-low; performance counters only",
+  "nvmem_evidence": "Previously reviewed maintenance 87a632a; preserve error before kfree, no board-policy change",
+  "patches": [
+    {
+      "path": "965-net-phy-realtek-read-linked-an-physr.patch",
+      "target": "drivers/net/phy/realtek/realtek_main.c",
+      "preimage_sha256": "092738b7942adb98eb5bc629ef4d600847c1f87e936d1334d21dd2cb56c66391",
+      "postimage_sha256": "5febbbe9f9b6cc09c0a0ca11c6136489fa069cf2225071c59b5920f3919939fb",
+      "patch_sha256": "107c4593066fd32deed218ac4ee7ff8767647b2a5ac72ad37de7bca89221679b",
+      "description": "net: phy: realtek: read PHYSR for linked RTL826x AN"
+    },
+    {
+      "path": "001-airoha-enable-cortex-a53-pmu.patch",
+      "target": "target/linux/airoha/dts/an7581.dtsi",
+      "preimage_sha256": "10a08a30102bd0d9a21523715684f1235eb1dfe834a0a68ae4af16a99615bd2d",
+      "postimage_sha256": "a7a238fe59f1b01c3ca3833eb5de30286cefab9f67fc1a69d8d395cba2663702",
+      "patch_sha256": "eae859571417c1c05b5105c6ba25c9487800dc0f75a3eb68df3a19ef9d471035",
+      "description": "arm64: dts: airoha: describe the EN7581 Cortex-A53 PMU"
+    },
+    {
+      "path": "967-nvmem-block-preserve-error-before-free.patch",
+      "target": "drivers/nvmem/block.c",
+      "preimage_sha256": "a7fb936bcf9b00aff0a045b482eca8e18a0f8f0f47d4f587c2c4b2d9dde623de",
+      "postimage_sha256": "6a9191775c7f7f23761090378c1c7b1d78a749f567521e1da912ed0d8a3d83f6",
+      "patch_sha256": "f2a23be1fa90da6fd15a1a8bd3d67553c7a105c20f9494a363e03e9725b2112c",
+      "description": "nvmem: block: preserve error before freeing the failed provider"
+    }
+  ],
+  "hardware_tested": false
+}
