@@ -17,13 +17,15 @@
     "package/utils/ucode",
     "package/network/services/uhttpd",
     "package/libs/libubox",
-    "package/libs/libnftnl"
+    "package/libs/libnftnl",
+    "package/libs/udebug"
   ],
   "network_compatibility": {
     "netifd": "Keep the existing pbs05 devtype-before-ethtool patch; exact new source still omitted devtype on virtual devices when ethtool failed",
     "libnftnl": "nftables 1.1.7 requires libnftnl >= 1.3.2; same public tree supplies 1.3.2 and its FullCone support",
     "ppp": "2.5.5 already checks the opened file descriptor in ppp_check_access",
-    "dnsmasq": "Current pinned procd/ujail supports the supplied Linux capabilities manifest"
+    "dnsmasq": "Current pinned procd/ujail supports the supplied Linux capabilities manifest",
+    "udebug": "6726e98ad69402e79b6d0b305012ace857ca0786 adds the fcntl.h include needed with the refreshed ucode headers"
   },
   "artifact_upstream": "naoki66/ImmortalWrt-for-Gemtek-brightspeed/releases/tag/20261128",
   "artifact_sha256": "e8da92b4b02e1ab23b4220161cd300e7990127bec9dd684abd178ec7cde44e5d",

@@ -20,6 +20,7 @@ meta=json.loads((P/'source.json').read_text())
 versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19','kmod-airoha-xpon':'6.18.60-r68','airoha-pond':'0.3.0-r2','airoha-ponctl':'0.2.0-r1','luci-theme-argon':'3.1.3-r20261106','luci-theme-naoki66':'0.2.0-r101','firewall4':'2026.11.08~3722eadc-r112801'}
 versions|={'netifd':'2026.10.28~a1e39a45-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r12','ubus':'2026.10.28~db20eff5-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','libucode20261009':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
 for n,v in versions.items():assert pkgs.get(n)==v,(n,pkgs.get(n),v)
+assert pkgs.get('libudebug')=='2026.09.25~6726e98a',pkgs.get('libudebug')
 assert re.match(r'^6\.18\.60(?:[.~+-]|$)',pkgs.get('kernel',''))
 assert not {'luci-app-airoha-npu','luci-i18n-airoha-npu-zh-cn','pbr','luci-app-pbr','mwan3','luci-app-mwan3','ppp-multilink'}&pkgs.keys()
 for rel in ['usr/sbin/xg-cn-split-setup','usr/libexec/xg2010g-cpu-policy','usr/sbin/pon-link-watchdog','etc/uci-defaults/99-pon-link-watchdog','usr/sbin/xg-dns-log-limit']:
