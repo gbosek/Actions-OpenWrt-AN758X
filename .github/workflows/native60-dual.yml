@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           sudo apt-get update -qq
-          sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git libncurses-dev libssl-dev python3-setuptools python3-pyelftools rsync swig unzip zlib1g-dev file wget curl libelf-dev libgnutls28-dev device-tree-compiler zstd jq libfuse-dev autoconf automake pkgconf help2man gperf libtool-bin texinfo gcc-multilib g++-multilib squashfs-tools
+          sudo apt-get install -y build-essential busybox clang flex bison g++ gawk gettext git libncurses-dev libssl-dev python3-setuptools python3-pyelftools rsync swig unzip zlib1g-dev file wget curl libelf-dev libgnutls28-dev device-tree-compiler zstd jq libfuse-dev autoconf automake pkgconf help2man gperf libtool-bin texinfo gcc-multilib g++-multilib squashfs-tools
           sudo mkdir -p /workdir
           sudo chown "$USER:$USER" /workdir
       - name: Restore full stable source and feed baseline
@@ -131,3 +131,6 @@ jobs:
             /workdir/openwrt/.config
             /workdir/openwrt/logs/
             /workdir/openwrt/bin/targets/airoha/an7581/*gemtek_xg2010g*
+            /workdir/openwrt/bin/targets/airoha/an7581/NPU-SELECTIVE-VERIFICATION.json
+            /workdir/openwrt/bin/targets/airoha/an7581/AN7581-DRIVER-FIXES-VERIFICATION.json
+            /workdir/openwrt/bin/targets/airoha/an7581/RTL826X-VERIFICATION.json

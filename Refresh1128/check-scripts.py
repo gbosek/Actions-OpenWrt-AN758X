@@ -3,6 +3,8 @@ from pathlib import Path
 import argparse,re,subprocess,os,json,tempfile,shutil
 q=argparse.ArgumentParser();q.add_argument('source',type=Path);q.add_argument('--ucode',type=Path);q.add_argument('--report',type=Path);a=q.parse_args();S=a.source.resolve();P=Path(__file__).resolve().parent;R=P.parent
 u=a.ucode or S/'staging_dir/hostpkg/bin/ucode'
+busybox=shutil.which('busybox')
+assert busybox,'BusyBox ash is required to check the target shell syntax'
 env=os.environ|{'LD_LIBRARY_PATH':':'.join(str(p) for p in [u.parent.parent/'lib',S/'staging_dir/host/lib',u.parent])}
 rows=[];shells=[];js=[]
 trees=[S/'package/custom'/n for n in ['luci-app-onu','luci-app-pon-status','luci-app-naoki66-overview','luci-theme-naoki66','mwan4','luci-app-mwan4']]
@@ -25,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='refresh-script-check-') as d:
     p=subprocess.run([str(x) for x in cmd],env=env,capture_output=True,text=True);assert p.returncode==0,str(f)+'\n'+p.stderr;rows.append(str(f))
    elif f.suffix=='.js' and ('/htdocs/' in str(f) or '/root/www/' in str(f)):js.append(str(f))
    elif b.startswith(b'#!/bin/sh'):
-    p=subprocess.run(['/bin/sh','-n',f],capture_output=True,text=True);assert p.returncode==0,str(f)+'\n'+p.stderr;shells.append(str(f))
+    p=subprocess.run([busybox,'ash','-n',f],capture_output=True,text=True);assert p.returncode==0,str(f)+'\n'+p.stderr;shells.append(str(f))
  if js:
   node=shutil.which('node');assert node,'Node is required for actual LuCI JS syntax checks'
   spec=Path(d)/'files.json';spec.write_text(json.dumps(js))
