@@ -8,17 +8,25 @@ pkgs={}
 for block in (root/'lib/apk/db/installed').read_text().split('\n\n'):
  data=dict(l.split(':',1) for l in block.splitlines() if l.startswith(('P:','V:')))
  if 'P' in data:pkgs[data['P']]=data['V']
-new_symbols={}
-for b in (S/'tmp/.packageinfo').read_text().split('\n\n'):
- n=re.search(r'^Package: (.+)$',b,re.M);abi=re.search(r'^ABI-Version: (.+)$',b,re.M)
- if n:new_symbols[n[1]+(abi[1] if abi else '')]=n[1]
-actual={new_symbols.get(n,n) for n in pkgs};aliases=json.loads((P/'baseline-symbols.json').read_text())
+# The APK names use the expanded ABI from the pinned recipes. The build's
+# package index can contain unexpanded ABI expressions at audit time.
+refreshed_abi={
+ 'libblobmsg-json':('libblobmsg-json20261103','2026.11.03~a396f38a-r1'),
+ 'libjson-script':('libjson-script20261103','2026.11.03~a396f38a-r1'),
+ 'libubox':('libubox20261103','2026.11.03~a396f38a-r1'),
+ 'libubus':('libubus20261028','2026.10.28~db20eff5-r1'),
+ 'libucode':('libucode20261009','2026.10.28~dfc64d41-r1'),
+}
+aliases=json.loads((P/'baseline-symbols.json').read_text())
+actual_aliases=aliases|{apk:logical for logical,(apk,_) in refreshed_abi.items()}
+actual={actual_aliases.get(n,n) for n in pkgs}
 replace={'luci-app-airoha-npu':'luci-app-naoki66-overview','luci-i18n-airoha-npu-zh-cn':'luci-i18n-naoki66-overview-zh-cn'}
 baseline={replace.get(n,aliases.get(n,n)) for n in re.findall(r'^(\S+) - ',(R/'StableRefresh/baseline.manifest').read_text()+(R/'StableRefresh/current-installed.manifest').read_text(),re.M)}-{'kernel','luci-app-argon-config'}
 assert not baseline-actual,'Full-baseline component missing: '+str(sorted(baseline-actual))
 meta=json.loads((P/'source.json').read_text())
 versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19','kmod-airoha-xpon':'6.18.60-r68','airoha-pond':'0.3.0-r2','airoha-ponctl':'0.2.0-r1','luci-theme-argon':'3.1.3-r20261106','luci-theme-naoki66':'0.2.0-r101','firewall4':'2026.11.08~3722eadc-r112801'}
-versions|={'netifd':'2026.10.28~a1e39a45-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r12','ubus':'2026.10.28~db20eff5-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','libucode20261009':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
+versions|={'netifd':'2026.10.28~a1e39a45-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r12','ubus':'2026.10.28~db20eff5-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
+versions.update(refreshed_abi.values())
 for n,v in versions.items():assert pkgs.get(n)==v,(n,pkgs.get(n),v)
 assert pkgs.get('libudebug')=='2026.09.25~6726e98a',pkgs.get('libudebug')
 assert re.match(r'^6\.18\.60(?:[.~+-]|$)',pkgs.get('kernel',''))
