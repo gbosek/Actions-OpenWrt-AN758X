@@ -72,6 +72,7 @@ jobs:
           curl --fail --location --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz -o /workdir/openwrt/dl/linux-6.18.66.tar.xz
           python3 Native60/replay.py /workdir/openwrt /workdir/patch-review
           python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/npu-helper-tests.json
+          python3 scripts/check-rtl826x.py --kernel /workdir/patch-review/linux-6.18.66 --prepared-source-manifest Native60/prepared-sources.json
           python3 Refresh1128/test-phy-status.py /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/phy-status-tests.json
       - uses: actions/cache@v4
         with:
@@ -105,7 +106,7 @@ jobs:
           unset LD_LIBRARY_PATH
           python3 scripts/check-ppe-build.py --manifest-dir /workdir/openwrt/bin/targets/airoha/an7581 --build-dir /workdir/openwrt/build_dir --expected-kernel 6.18.66
           python3 scripts/check-driver-fixes.py --build-dir /workdir/openwrt/build_dir --compiled --report /workdir/openwrt/bin/targets/airoha/an7581/AN7581-DRIVER-FIXES-VERIFICATION.json
-          python3 scripts/check-rtl826x.py --build-dir /workdir/openwrt/build_dir --compiled --require-staged --report /workdir/openwrt/bin/targets/airoha/an7581/RTL826X-VERIFICATION.json
+          python3 scripts/check-rtl826x.py --build-dir /workdir/openwrt/build_dir --compiled --require-staged --prepared-source-manifest Native60/prepared-sources.json --report /workdir/openwrt/bin/targets/airoha/an7581/RTL826X-VERIFICATION.json
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:

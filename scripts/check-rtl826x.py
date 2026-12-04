@@ -99,10 +99,17 @@ int main(void) {
 '''
 
 
-def check(kernel, compiled=False, require_staged=False):
+def check(kernel, compiled=False, require_staged=False, prepared_source_manifest=None):
     meta = json.loads((REPO / 'PHY-RTL826X-SOURCE.json').read_text())
+    expected_hashes = meta['prepared_sources_sha256']
+    if prepared_source_manifest is not None:
+        # The stable kernel may change a different PHY in realtek_main.c.
+        # Pin that full translation unit to the reviewed kernel replay.
+        prepared = json.loads(prepared_source_manifest.read_text())
+        source_name = meta['prepared_source']
+        expected_hashes = expected_hashes | {source_name: prepared[source_name]}
     hashes = {}
-    for name, expected in meta['prepared_sources_sha256'].items():
+    for name, expected in expected_hashes.items():
         hashes[name] = hashlib.sha256((kernel / name).read_bytes()).hexdigest()
         assert hashes[name] == expected, 'Unexpected prepared PHY source: ' + name
     source = (kernel / meta['prepared_source']).read_text()
@@ -143,8 +150,9 @@ if __name__ == '__main__':
     p.add_argument('--compiled', action='store_true')
     p.add_argument('--require-staged', action='store_true')
     p.add_argument('--report', type=Path)
+    p.add_argument('--prepared-source-manifest', type=Path)
     a = p.parse_args()
-    result = check(a.kernel or find_kernel(a.build_dir), a.compiled, a.require_staged)
+    result = check(a.kernel or find_kernel(a.build_dir), a.compiled, a.require_staged, a.prepared_source_manifest)
     if a.report:
         a.report.parent.mkdir(parents=True, exist_ok=True)
         a.report.write_text(json.dumps(result, indent=2) + '\n')
