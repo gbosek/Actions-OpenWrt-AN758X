@@ -14,7 +14,7 @@ refreshed_abi={
  'libblobmsg-json':('libblobmsg-json20261103','2026.11.03~a396f38a-r1'),
  'libjson-script':('libjson-script20261103','2026.11.03~a396f38a-r1'),
  'libubox':('libubox20261103','2026.11.03~a396f38a-r1'),
- 'libubus':('libubus20261028','2026.10.28~db20eff5-r1'),
+ 'libubus':('libubus20261123','2026.11.23~faa929a7-r1'),
  'libucode':('libucode20261009','2026.10.28~dfc64d41-r1'),
 }
 aliases=json.loads((P/'baseline-symbols.json').read_text())
@@ -24,12 +24,12 @@ replace={'luci-app-airoha-npu':'luci-app-naoki66-overview','luci-i18n-airoha-npu
 baseline={replace.get(n,aliases.get(n,n)) for n in re.findall(r'^(\S+) - ',(R/'StableRefresh/baseline.manifest').read_text()+(R/'StableRefresh/current-installed.manifest').read_text(),re.M)}-{'kernel','luci-app-argon-config'}
 assert not baseline-actual,'Full-baseline component missing: '+str(sorted(baseline-actual))
 meta=json.loads((P/'source.json').read_text())
-versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19','kmod-airoha-xpon':'6.18.60-r68','airoha-pond':'0.3.0-r2','airoha-ponctl':'0.2.0-r1','luci-theme-argon':'3.1.3-r20261106','luci-theme-naoki66':'0.2.0-r101','firewall4':'2026.11.08~3722eadc-r112801'}
-versions|={'netifd':'2026.10.28~a1e39a45-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r12','ubus':'2026.10.28~db20eff5-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
+versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19','kmod-airoha-xpon':'6.18.66-r68','airoha-pond':'0.3.0-r2','airoha-ponctl':'0.2.0-r1','luci-theme-argon':'3.1.3-r20261106','luci-theme-naoki66':'0.2.0-r101','firewall4':'2026.11.08~3722eadc-r112801'}
+versions|={'netifd':'2026.11.23~bd6f4d48-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r14','ubus':'2026.11.23~faa929a7-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
 versions.update(refreshed_abi.values())
 for n,v in versions.items():assert pkgs.get(n)==v,(n,pkgs.get(n),v)
 assert pkgs.get('libudebug')=='2026.09.25~6726e98a',pkgs.get('libudebug')
-assert re.match(r'^6\.18\.60(?:[.~+-]|$)',pkgs.get('kernel',''))
+assert re.match(r'^6\.18\.66(?:[.~+-]|$)',pkgs.get('kernel',''))
 assert not {'luci-app-airoha-npu','luci-i18n-airoha-npu-zh-cn','pbr','luci-app-pbr','mwan3','luci-app-mwan3','ppp-multilink'}&pkgs.keys()
 for rel in ['usr/sbin/xg-cn-split-setup','usr/libexec/xg2010g-cpu-policy','usr/sbin/pon-link-watchdog','etc/uci-defaults/99-pon-link-watchdog','usr/sbin/xg-dns-log-limit']:
  assert not (root/rel).exists(),rel
@@ -60,7 +60,7 @@ assert fw.count('check_bridge_flowtable: function')==1
 assert fw.count('for (let device in to_array(zone.device))')==1
 assert 'related_l3devs' in fw and 'nft_try_fullcone' in fw and 'this.state.defaults.fullcone6' in fw
 assert rules.count('table bridge fw4 {')==1 and 'flowtable fb {' in rules and 'flowtable ft {' in rules
-assert '2026.11.28-native60-r68-naokiui-mwan4' in (root/'etc/openwrt_release').read_text()
+assert '2026.12.04-native66-r68-naokiui-mwan4' in (root/'etc/openwrt_release').read_text()
 assert json.loads((root/'etc/refresh1128-source.json').read_text())==meta
 assert json.loads((root/'etc/native60-source.json').read_text())==json.loads((R/'Native60/source.json').read_text())|{'variant':'mwan4'}
 assert '/luci-static/naoki66' in (root/'etc/uci-defaults/zz-naoki66-ui').read_text()

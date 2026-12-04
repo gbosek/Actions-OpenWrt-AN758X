@@ -1,12 +1,43 @@
 {
   "base_commit": "4ba2d790ffb7d8b9faacb97b9fec93e659dfa267",
-  "kernel": "6.18.60",
+  "kernel": "6.18.66",
+  "kernel_tarball_sha256": "ec20b4abccab56c0656ae93aa869d650b3436edb6a88cf557b66fb44911811a9",
+  "kernel_migration_base": "6.18.60",
+  "kernel_upgrade_reference": "openwrt/openwrt@b37e338a57a3c4333a7a814e39fe27fdf4beaa7e",
   "cpu_max_mhz": 1200,
   "openwrt_review_commit": "593608fbdae92beb861b3a29ec41644053240d36",
   "thermal_patches": [
     {
-      "path": "target/linux/airoha/patches-6.18/402-08-v7.4-thermal-drivers-airoha-Request-the-EN7581-IRQ-after-zone-registration.patch",
-      "sha256": "bb44e4e27747353ffbc395e73ea5872039fe53aab3cb2d25af3f262e2fee7b2f"
+      "path": "target/linux/airoha/patches-6.18/260-02-v7.3-thermal-drivers-airoha-Convert-to-regmap-API.patch",
+      "sha256": "5573207235e328096618eb133368ca9b919f569cfd5260dc03d3ad257055792b"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/260-03-v7.3-thermal-drivers-airoha-Generalize-probe-function.patch",
+      "sha256": "006084d6a5635207b1838f19c773274ac66a50f42812fa96fc6f2aac7f2c1a7a"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/260-04-v7.3-thermal-drivers-airoha-Generalize-get_thermal_ADC-an.patch",
+      "sha256": "e0836072e97dc4fd5c8ff153b7462a3a42ccd573c1b0a4d258699700210b843b"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/260-05-v7.3-dt-bindings-arm-airoha-Add-the-chip-scu-node-for-AN7.patch",
+      "sha256": "e58fbfb193a09455bf79046a19fd2b115bca79ddb13113d86056a5674187ef31"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/260-06-v7.3-thermal-drivers-airoha-Add-support-for-AN7583-Therma.patch",
+      "sha256": "9119cd66ae5ed3a9a32a0c9c709d9d073af4c61e72d48bcc1f52bea91a28f5c0"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/262-01-v7.4-thermal-drivers-airoha-Fix-AN7583-ADC-mux-field-mapp.patch",
+      "sha256": "c3f7ece179b9170b36edb30bd3b207454fa2bb06ff2c3da5fedc90fb6b9c9080"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/262-02-v7.4-thermal-drivers-airoha-Serialise-access-to-the-share.patch",
+      "sha256": "bb8da54db7e914c27b7a8d737c7bbdc79044f864596a306f47e6ec194f2cf34f"
+    },
+    {
+      "path": "target/linux/airoha/patches-6.18/262-03-v7.4-thermal-drivers-airoha-Register-a-thermal-zone-per-A.patch",
+      "sha256": "78114f928403cb43ba1d6ad74091dc35ca058ca86265634e06b18c8fba8b3bf7"
     }
   ],
   "airoha_commit": "9263b4a64c5a76e51e9cafc88b5df432feec5ed4",

@@ -32,7 +32,7 @@ for name,props in nodes.items():
  regions.append({'name':name,'type':typ,'sha256':hashlib.sha256(blob).hexdigest(),'checked_hashes':checked})
 kernel=blobs['kernel'];compression=next(v.get('compression',b'none').rstrip(b'\0').decode() for v in nodes.values() if v.get('type')==b'kernel\0')
 kernel=gzip.decompress(kernel) if compression=='gzip' else lzma.decompress(kernel) if compression=='lzma' else kernel
-assert b'Linux version 6.18.60 ' in kernel
+assert b'Linux version 6.18.66 ' in kernel
 sq=O/'rootfs.squashfs';sq.write_bytes(blobs['filesystem'])
 with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  root=Path(folder)/'root'
@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  subprocess.run([unpack,'-no-progress','-d',str(root),'-excludes',str(sq),'dev'],check=True,stdout=subprocess.DEVNULL)
  refreshed=(root/'etc/refresh1128-source.json').is_file()
  subprocess.run([sys.executable,str(P/('Refresh1128/check-image.py' if refreshed else 'Native60/check-image.py')),str(S),'--root',str(root)],check=True)
- required=['usr/libexec/rpcd/'+('luci.naoki66_overview' if refreshed else 'luci.airoha_npu'),'www/luci-static/resources/view/'+('naoki66_overview' if refreshed else 'airoha_npu')+'/status.js','www/luci-static/resources/view/status/include/29a_pon.js','lib/firmware/rtl8261n.bin','lib/modules/6.18.60/realtek.ko','etc/native60-source.json']
+ required=['usr/libexec/rpcd/'+('luci.naoki66_overview' if refreshed else 'luci.airoha_npu'),'www/luci-static/resources/view/'+('naoki66_overview' if refreshed else 'airoha_npu')+'/status.js','www/luci-static/resources/view/status/include/29a_pon.js','lib/firmware/rtl8261n.bin','lib/modules/6.18.66/realtek.ko','etc/native60-source.json']
  if refreshed:required+=['etc/refresh1128-source.json','etc/uci-defaults/zz-naoki66-ui']
  required += ['etc/uci-defaults/99-native60','etc/phy-rtl826x-source.json']
  hashes={n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in required}
@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  if refreshed:
   assert 'arm,cortex-a53-pmu' in dtstext
   if not a.recovered_image:
-   kconfig=next((S/'build_dir').glob('target-*/linux-airoha_an7581/linux-6.18.60/.config')).read_text().splitlines()
+   kconfig=next((S/'build_dir').glob('target-*/linux-airoha_an7581/linux-6.18.66/.config')).read_text().splitlines()
    assert {'CONFIG_PERF_EVENTS=y','CONFIG_ARM_PMU=y','CONFIG_ARM_PMUV3=y'}<=set(kconfig),'Cortex-A53 PMU driver unavailable'
  hz=[(int(hi,16)<<32)|int(lo,16) for hi,lo in re.findall(r'opp-hz = <0x([0-9a-f]+) 0x([0-9a-f]+)>',dtstext)]
  assert hz and max(hz)<=1200000000,hz
@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  assert not (root/'www/luci-static/resources/view/status/include/15_xg2010g_pon.js').exists()
  for rel in ([required[0],'etc/init.d/naoki66-overview'] if refreshed else ['usr/libexec/rpcd/luci.airoha_npu','etc/init.d/airoha-npu']):assert (root/rel).stat().st_mode&0o111,rel
  firmware_hash=hashlib.sha256((root/'lib/firmware/rtl8261n.bin').read_bytes()).hexdigest();assert firmware_hash=='ae1963b2a84a17eaa2fb9052591bdb5152838feda045d7313f45a8608b918533'
- module=(root/'lib/modules/6.18.60/realtek.ko').read_bytes();assert b'vermagic=6.18.60 ' in module
+ module=(root/'lib/modules/6.18.66/realtek.ko').read_bytes();assert b'vermagic=6.18.66 ' in module
  phy_meta=json.loads((root/'etc/phy-rtl826x-source.json').read_text())
  assert phy_meta==json.loads((P/'PHY-RTL826X-SOURCE.json').read_text()),'PHY provenance differs from requested patch inputs'
  if not a.recovered_image:
@@ -79,14 +79,14 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  objdump=str(tools[0]) if tools else shutil.which('aarch64-linux-gnu-objdump') or shutil.which('llvm-objdump')
  assert objdump,'AArch64-capable objdump is required'
  args=[objdump,'-dr']+(['--print-imm-hex'] if 'llvm' in objdump else [])
- asm=subprocess.check_output(args+[str(root/'lib/modules/6.18.60/realtek.ko')],text=True)
+ asm=subprocess.check_output(args+[str(root/'lib/modules/6.18.66/realtek.ko')],text=True)
  fn=asm.split('<rtl826x_config_init>:',1)[1].split('\n\n',1)[0]
  assert re.search(r'mov\s+w0, #0x96',fn), 'Actual RTL826x module does not contain the requested 150ms delay'
  (O/'rtl826x-config-init.asm').write_text(fn)
  if not a.recovered_image:
-  source=(next((S/'build_dir').glob('target-*/linux-airoha_an7581/linux-6.18.60'))/'drivers/net/phy/realtek/realtek_main.c').read_text()
+  source=(next((S/'build_dir').glob('target-*/linux-airoha_an7581/linux-6.18.66'))/'drivers/net/phy/realtek/realtek_main.c').read_text()
   assert 'rtl826x_config_init' in source
- result={'build_commit':a.build_commit,'recovered_image':a.recovered_image,'max_cpu_opp_hz':max(hz),'image':image.name,'image_sha256':hashlib.sha256(d).hexdigest(),'bytes':len(d),'kernel':'6.18.60','fit_regions':regions,'files_sha256':hashes,'rtl826x_delay_ms':150,'variant':os.environ['ROUTING_VARIANT'],'previous_local_feature_patch_sets_inherited':True,'baseline_build_commit':'a6440d4412a7de08d003afbba1501f0a2e28e980','hardware_tested':False,'scope':'Actual FIT hash, kernel banner, extracted SquashFS files and module disassembly; no flash or device stability claim'}
+ result={'build_commit':a.build_commit,'recovered_image':a.recovered_image,'max_cpu_opp_hz':max(hz),'image':image.name,'image_sha256':hashlib.sha256(d).hexdigest(),'bytes':len(d),'kernel':'6.18.66','fit_regions':regions,'files_sha256':hashes,'rtl826x_delay_ms':150,'variant':os.environ['ROUTING_VARIANT'],'previous_local_feature_patch_sets_inherited':True,'baseline_build_commit':'a6440d4412a7de08d003afbba1501f0a2e28e980','hardware_tested':False,'scope':'Actual FIT hash, kernel banner, extracted SquashFS files and module disassembly; no flash or device stability claim'}
  (O/'verification.json').write_text(json.dumps(result,indent=2)+'\n')
 sq.unlink();shutil.copy2(image,O/image.name)
 for f in image.parent.glob('*gemtek_xg2010g.manifest'):shutil.copy2(f,O/f.name)

@@ -21,7 +21,7 @@
     "package/libs/udebug"
   ],
   "network_compatibility": {
-    "netifd": "Keep the existing pbs05 devtype-before-ethtool patch; exact new source still omitted devtype on virtual devices when ethtool failed",
+    "netifd": "Preserve pbs05 devtype-before-ethtool patch; replayed with zero fuzz on bd6f4d48.",
     "libnftnl": "nftables 1.1.7 requires libnftnl >= 1.3.2; same public tree supplies 1.3.2 and its FullCone support",
     "ppp": "2.5.5 already checks the opened file descriptor in ppp_check_access",
     "dnsmasq": "Current pinned procd/ujail supports the supplied Linux capabilities manifest",
@@ -37,7 +37,7 @@
   "preserve": [
     "R68 driver and userspace ABI",
     "MWAN4 frontend/backend/Chinese",
-    "native CPU 500\u20131200MHz",
+    "native CPU 500–1200MHz",
     "NPU1456 microcode",
     "guarded PPE binding and thresholds",
     "original PHY reset and SerDes protections"
@@ -108,5 +108,12 @@
   "dns_atomic": "already in selected dnsmasq.init; no duplicate patch",
   "pon_userspace_commit": "35e2d676c31f2ff510960fb03a403599d292a535",
   "pon_drivers_commit": "e5194d2dfd169eef8f4a944fdc3f929e0287b680",
-  "firewall_policy": "Keep original dual-WAN DHCPv6 reply acceptance; network engine refresh does not narrow the existing default rule to fe80::/10"
+  "firewall_policy": "Keep original dual-WAN DHCPv6 reply acceptance; network engine refresh does not narrow the existing default rule to fe80::/10",
+  "kernel_upgrade_sha256": "79f45138b68d708740cd1257b9ea9f2ba4bc3a0479cce60fc64df7bd9b1f0930",
+  "incremental_openwrt_updates": {
+    "kernel_and_thermal": "b37e338a57a3c4333a7a814e39fe27fdf4beaa7e",
+    "dnsmasq": "cdc3827a7bcd844e920772fa4f368deb894c78eb",
+    "netifd": "c783bec5f44143f8c535faaea65d28752819c6a4",
+    "ubus": "871d2f0d7ce6571187d0c1982ed5a2ac4ca7fab7"
+  }
 }

@@ -2,9 +2,11 @@
   "drivers/net/ethernet/airoha/airoha_eth.c": "c9f4a05c862fbbcb43f9fe9369ca62ddd066005fcf109295b33d4e4581f21c05",
   "drivers/net/ethernet/airoha/airoha_ppe.c": "6d293655ae13cc6012b23660767f9597d8a478edb0ebc77e598a17b714dfdb21",
   "drivers/net/ethernet/airoha/airoha_npu.c": "df6c47316321266c5042e446468f09f16fce1be057e02b146b2dc134506b58b6",
-  "drivers/net/phy/realtek/realtek_main.c": "5febbbe9f9b6cc09c0a0ca11c6136489fa069cf2225071c59b5920f3919939fb",
-  "drivers/thermal/airoha_thermal.c": "92742c64292dcba5568bf4bc25b249a26641ce51dd7814d2e41ef563ef822bea",
+  "drivers/net/phy/realtek/realtek_main.c": "d1d5f2d3b8b2c43cadba9ba181295e6652942182b29b9baa8bb83ed2218ef495",
+  "drivers/thermal/airoha_thermal.c": "5748c332a763ac48af8ca8587a8696b81b31cbb43e46bb17cc418381752dc82b",
   "net/netfilter/nft_flow_offload.c": "1d954fa8827d2afeda676157baf4834a4117be29b38d28699a156ef80480eee3",
-  "net/netfilter/nf_flow_table_core.c": "bd067cb4e398279258e0d5a71cb8186080e357b46fbaf79ae93652664dc57191",
-  "net/bridge/br.c": "07e3c04e545f3ca1ee8ec546262e4faec25276cd26acce4e1608431cdb9db0ea"
+  "net/netfilter/nf_flow_table_core.c": "f80e3b724ff31a4f01622354a1c75c2761759d17ba3f77ef1071fbed972d41db",
+  "net/bridge/br.c": "07e3c04e545f3ca1ee8ec546262e4faec25276cd26acce4e1608431cdb9db0ea",
+  "net/netfilter/nf_flow_table_path.c": "9fbb251f4186dee8067cf1ab752f864b7e2637da1319a9ae5bc53f4bb81662f0",
+  "net/netfilter/nf_flow_table_ip.c": "ccd0a2931ccaa650467868abe82730e386927142dcd377a60dfa0a02a4211ab6"
 }

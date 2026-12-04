@@ -26,7 +26,7 @@ MARKERS = {
 }
 
 
-def check(manifest_dir, build_dir):
+def check(manifest_dir, build_dir, expected_kernel="6.18.60"):
     manifests = sorted(manifest_dir.glob("*.manifest"))
     if not manifests:
         raise ValueError(f"firmware manifest missing: {manifest_dir}")
@@ -35,13 +35,15 @@ def check(manifest_dir, build_dir):
         for name in ("airoha-en7581-npu-firmware", "kmod-nf-flow", "kmod-nft-offload"):
             if name not in packages:
                 raise ValueError(f"{manifest.name}: missing {name}")
-        if not re.match(r"^6\.18\.60(?:[.~+-]|$)", packages.get("kernel", "")):
-            raise ValueError(f"{manifest.name}: expected kernel 6.18.60")
+        if not re.match(rf"^{re.escape(expected_kernel)}(?:[.~+-]|$)", packages.get("kernel", "")):
+            raise ValueError(f"{manifest.name}: expected kernel {expected_kernel}")
     kernels = [p.parent for p in build_dir.glob("target-*/linux-*/linux-6.18.*/.config")
                if (p.parent / "drivers/net/ethernet/airoha/airoha_ppe.c").is_file()]
     if len(kernels) != 1:
         raise ValueError(f"expected one configured 6.18 kernel, found {len(kernels)}")
     kernel = kernels[0]
+    if kernel.name != f"linux-{expected_kernel}":
+        raise ValueError(f"Unexpected prepared kernel: {kernel}")
     config = (kernel / ".config").read_text()
     for symbol in ("CONFIG_NET_AIROHA", "CONFIG_NET_AIROHA_NPU"):
         if not re.search(rf"^{symbol}=[ym]$", config, re.M):
@@ -94,9 +96,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest-dir", required=True, type=Path)
     parser.add_argument("--build-dir", required=True, type=Path)
+    parser.add_argument("--expected-kernel", default="6.18.60")
     args = parser.parse_args()
     try:
-        check(args.manifest_dir, args.build_dir)
+        check(args.manifest_dir, args.build_dir, args.expected_kernel)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"PPE build check failed: {error}\n")
 

@@ -36,24 +36,12 @@
     "sha256": "ad4f90e67786781428e89b2e0d17bfbb4469e76d7abf59f7d82901383d40505f"
   },
   {
-    "path": "target/linux/generic/backport-6.18/500-v6.19-ksmbd-server-avoid-busy-polling-in-accept-loop.patch",
-    "sha256": "b7dde355ec750e57f11c829fdddb8db601654430e10da638a8b9997b7104ff58"
-  },
-  {
     "path": "target/linux/generic/backport-6.18/502-v7.3-smb-server-fix-signing-multi-iov-response.patch",
     "sha256": "1a489a1d3402c4d6b369957d354c145416ea8c710065d4986d9db51ed52f63d5"
   },
   {
-    "path": "target/linux/generic/backport-6.18/503-01-v7.3-ksmbd-enable-tcp-keepalive-for-accepted-connections.patch",
-    "sha256": "58271114f20ed07b0b768dd1530537121723ed08ca6e9ff0b0cbcd59b4294cc6"
-  },
-  {
     "path": "target/linux/generic/backport-6.18/503-02-v7.3-ksmbd-keep-tcp-timers-alive-for-kernel-sockets.patch",
     "sha256": "7bd99a508eb30707e83b1b6f6d2a8c896ce8bd825810fcbd903e9b2f4f3e7cca"
-  },
-  {
-    "path": "target/linux/generic/backport-6.18/504-v7.3-ksmbd-fix-listener-task-lifetime-on-netdev-events.patch",
-    "sha256": "62a76c726198b1d83972f70e56954cd52b23397d8d4e5ed942439811c0333a10"
   },
   {
     "path": "target/linux/generic/backport-6.18/601-v7.1-net-add-netdev_from_priv-helper.patch",
@@ -226,10 +214,6 @@
   {
     "path": "target/linux/generic/backport-6.18/750-v7.0-net-phy-move-mmd_phy_read-and-mmd_phy_write-to-phyli.patch",
     "sha256": "69568cbfbcbff165f786eb972789af7f2796ae4515d3e610f4215e87c0809acb"
-  },
-  {
-    "path": "target/linux/generic/backport-6.18/755-v7.3-net-sfp-add-quirk-for-HORACO-copper-SFP-module.patch",
-    "sha256": "411bf0ad3ca82b74a1e71f7736b6ace06902a581312a472d06843326a9afffab"
   },
   {
     "path": "target/linux/generic/backport-6.18/761-v6.19-net-phy-mxl-gpy-add-support-for-mxl86252-and-mxl86282.patch",
@@ -673,7 +657,7 @@
   },
   {
     "path": "target/linux/generic/pending-6.18/100-compiler.h-only-include-asm-rwonce.h-for-kernel-code.patch",
-    "sha256": "ce5b5330e16b6ff718367bf9762f5d20622d080ffe9ba86b3d836aa81e64f88e"
+    "sha256": "4c2a4737d1e641ac6a799ce7eacc6f229755a081d9bcd1ba6112c6a65172a920"
   },
   {
     "path": "target/linux/generic/pending-6.18/102-MIPS-only-process-negative-stack-offsets-on-stack-tr.patch",
@@ -821,7 +805,7 @@
   },
   {
     "path": "target/linux/generic/pending-6.18/452-partitions-efi-apply-Linux-code-style.patch",
-    "sha256": "6af93e3654e9a3d1e280952f8f2629c7aa71ee884b1f98f9314c2ffc70fc2801"
+    "sha256": "5992dd1b31fcaacfaa51ed9c689f6b7284c5d092b1d25eff47211e2ca8e40a6d"
   },
   {
     "path": "target/linux/generic/pending-6.18/453-partitions-efi-allow-assigning-partition-Device-Tree.patch",
@@ -981,7 +965,7 @@
   },
   {
     "path": "target/linux/generic/pending-6.18/675-04-bridge-Introduce-DEV_PATH_BR_VLAN_KEEP_HW.patch",
-    "sha256": "afe9f4e81ab1ac8a7c586d3f47cebc5e4534734d8caae4ba43516758bfd66473"
+    "sha256": "e67567db873d26fd5970c495369217392ee16238202affb6d14f801225ac27e2"
   },
   {
     "path": "target/linux/generic/pending-6.18/675-05-bridge-Add-filling-forward-path-from-port-to-port.patch",
@@ -1069,7 +1053,7 @@
   },
   {
     "path": "target/linux/generic/pending-6.18/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch",
-    "sha256": "825cc506d33579b5d76a8448d5257487b949e6d17dbe2222f7bb4c5b7d6defd8"
+    "sha256": "40bd7352da9972d9e3aff72464fa13aa2e642806f406512f0446169fc47ee1e4"
   },
   {
     "path": "target/linux/generic/pending-6.18/711-01-net-dsa-qca8k-implement-lag_fdb_add-del-ops.patch",
@@ -1177,7 +1161,7 @@
   },
   {
     "path": "target/linux/generic/pending-6.18/736-03-net-ethernet-mtk_eth_soc-improve-keeping-track-of-of.patch",
-    "sha256": "a59f0fb96ab3ad38594444ab796df438cf698524bc0f137765a7516aec474808"
+    "sha256": "3f3117e909fd0b5231f0997b882bc2280f8868e77bb2bedb0d481b73648de28c"
   },
   {
     "path": "target/linux/generic/pending-6.18/736-04-net-ethernet-mediatek-fix-ppe-flow-accounting-for-L2.patch",
@@ -1237,7 +1221,7 @@
   },
   {
     "path": "target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch",
-    "sha256": "7898d34e14e4d2a0735ce5c5b68a274da597fe83632ce13ed529b7d9e402f5c3"
+    "sha256": "a1e4614b8a39c91dde72c33604b3b4f7eb2c155e31cd84bdcc8aced895d04615"
   },
   {
     "path": "target/linux/generic/pending-6.18/739-04-dt-bindings-net-pcs-add-bindings-for-MediaTek-USXGMI.patch",
@@ -1805,7 +1789,7 @@
   },
   {
     "path": "target/linux/generic/hack-6.18/940-kbuild-extract-modules-builtin-modinfo-from-vmlinux_o.patch",
-    "sha256": "ef52e4b18f7ca0958041e539ba9394bee8564accb797674f90dff9377e979b70"
+    "sha256": "d9544710f7e5ff4a9da06b0301a29ba8a6a0ab7ca0ed55cfa49cd4ea35cb03e6"
   },
   {
     "path": "target/linux/generic/hack-6.18/950-silence-unused-variable-warnings.patch",
@@ -1813,7 +1797,7 @@
   },
   {
     "path": "target/linux/generic/hack-6.18/951-net-tcp-bbr3-support.patch",
-    "sha256": "a840b0dbd8913e61cc320640387a28cd822971a9a823a5eec1786da1c9cb1735"
+    "sha256": "13eed636d5276c253fe67a83bb3372d2d2a73c75649634eb99e728cd698d1326"
   },
   {
     "path": "target/linux/airoha/patches-6.18/029-05-v6.19-spi-airoha-remove-unnecessary-restriction-length.patch",
@@ -2232,6 +2216,38 @@
     "sha256": "d2d7432506ad84124771fb1ceda459ed330966e06c42959f0e5b0ee9d6cd36ac"
   },
   {
+    "path": "target/linux/airoha/patches-6.18/260-02-v7.3-thermal-drivers-airoha-Convert-to-regmap-API.patch",
+    "sha256": "5573207235e328096618eb133368ca9b919f569cfd5260dc03d3ad257055792b"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/260-03-v7.3-thermal-drivers-airoha-Generalize-probe-function.patch",
+    "sha256": "006084d6a5635207b1838f19c773274ac66a50f42812fa96fc6f2aac7f2c1a7a"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/260-04-v7.3-thermal-drivers-airoha-Generalize-get_thermal_ADC-an.patch",
+    "sha256": "e0836072e97dc4fd5c8ff153b7462a3a42ccd573c1b0a4d258699700210b843b"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/260-05-v7.3-dt-bindings-arm-airoha-Add-the-chip-scu-node-for-AN7.patch",
+    "sha256": "e58fbfb193a09455bf79046a19fd2b115bca79ddb13113d86056a5674187ef31"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/260-06-v7.3-thermal-drivers-airoha-Add-support-for-AN7583-Therma.patch",
+    "sha256": "9119cd66ae5ed3a9a32a0c9c709d9d073af4c61e72d48bcc1f52bea91a28f5c0"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/262-01-v7.4-thermal-drivers-airoha-Fix-AN7583-ADC-mux-field-mapp.patch",
+    "sha256": "c3f7ece179b9170b36edb30bd3b207454fa2bb06ff2c3da5fedc90fb6b9c9080"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/262-02-v7.4-thermal-drivers-airoha-Serialise-access-to-the-share.patch",
+    "sha256": "bb8da54db7e914c27b7a8d737c7bbdc79044f864596a306f47e6ec194f2cf34f"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/262-03-v7.4-thermal-drivers-airoha-Register-a-thermal-zone-per-A.patch",
+    "sha256": "78114f928403cb43ba1d6ad74091dc35ca058ca86265634e06b18c8fba8b3bf7"
+  },
+  {
     "path": "target/linux/airoha/patches-6.18/310-02-net-airoha-deassert-XSI-line-on-hw-init.patch",
     "sha256": "24dbb5f398d2f1221a69b4b3777ea44305d9e27f57d140d7e2ff649832a7289a"
   },
@@ -2258,26 +2274,6 @@
   {
     "path": "target/linux/airoha/patches-6.18/310-12-net-airoha-use-port-lock-for-MIB-stats.patch",
     "sha256": "4bf1bc4115dd561d1ca27db9aa86fc07759b2d570de5118669718bd096da0b0c"
-  },
-  {
-    "path": "target/linux/airoha/patches-6.18/402-01-thermal-airoha-convert-to-regmap-API.patch",
-    "sha256": "b01b9c46b166ba30ec0c9d662500e885a82329809d9a32e6a743975a6f317c3c"
-  },
-  {
-    "path": "target/linux/airoha/patches-6.18/402-02-thermal-drivers-airoha-Generalize-probe-function.patch",
-    "sha256": "f5eb932572067e57505df85fa2aac9fea46644a79e7bf6c0667d2d4c1808ca49"
-  },
-  {
-    "path": "target/linux/airoha/patches-6.18/402-03-thermal-drivers-airoha-generalize-get_thermal_ADC-an.patch",
-    "sha256": "7d47879d28fb9b2db11f001f10b3e1849bb8a0cf9f79f374fb25ca12791cb0d0"
-  },
-  {
-    "path": "target/linux/airoha/patches-6.18/402-05-thermal-drivers-airoha-Add-support-for-AN7583.patch",
-    "sha256": "6f683479ffc182de2b46e408257c6e743b4360d6e95daf2a9cfdd2aba4f70851"
-  },
-  {
-    "path": "target/linux/airoha/patches-6.18/402-08-v7.4-thermal-drivers-airoha-Request-the-EN7581-IRQ-after-zone-registration.patch",
-    "sha256": "bb44e4e27747353ffbc395e73ea5872039fe53aab3cb2d25af3f262e2fee7b2f"
   },
   {
     "path": "target/linux/airoha/patches-6.18/403-nvmem-airoha-add-an7583-efuse.patch",
@@ -2354,10 +2350,6 @@
   {
     "path": "target/linux/airoha/patches-6.18/607-02-phy-airoha-Add-support-for-Airoha-AN7583-USB-PHY.patch",
     "sha256": "6961775032df32df1638739b1162b6af36dbaffed668d332b2691d3b1536ed42"
-  },
-  {
-    "path": "target/linux/airoha/patches-6.18/607-cpufreq-airoha-fix-probe-failure-with-correct-error-check.patch",
-    "sha256": "3deda06d15126042e16fdad39b38c1cc098b5eff3005eb68fb121374060555c4"
   },
   {
     "path": "target/linux/airoha/patches-6.18/608-net-pcs-airoha-add-AN7581-PON-line-modes.patch",
@@ -2517,7 +2509,7 @@
   },
   {
     "path": "target/linux/airoha/patches-6.18/961-netfilter-validate-forward-path-and-vlan-keys.patch",
-    "sha256": "70660148586258faf4b25fe9e72c231864c205b716c40c982a2d0101445c4367"
+    "sha256": "cedf338e7e81fa04bd95d800e4ac99ac3532671d19fe47bc0e22c5400c2dc3e1"
   },
   {
     "path": "target/linux/airoha/patches-6.18/962-net-airoha-selective-vlan-pppoe-encoding.patch",

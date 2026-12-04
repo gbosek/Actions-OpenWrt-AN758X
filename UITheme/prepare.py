@@ -3,12 +3,12 @@
 from pathlib import Path
 import argparse,json,re,shutil,hashlib
 P=Path(__file__).resolve().parent
-q=argparse.ArgumentParser();q.add_argument('source',type=Path);q.add_argument('--check',action='store_true');a=q.parse_args();S=a.source.resolve()
+q=argparse.ArgumentParser();q.add_argument('source',type=Path);q.add_argument('--check',action='store_true');q.add_argument('--kernel-patchlevel',choices=['60','66'],default='60');a=q.parse_args();S=a.source.resolve()
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 manifest=json.loads((P/'port-files.json').read_text())
 for rel,h in manifest.items():assert sha(P/'package/luci-theme-naoki66'/rel)==h,rel
 cfg=S/'.config';assert cfg.is_file() and (S/'target/linux/generic/kernel-6.18').exists()
-assert 'LINUX_VERSION-6.18 = .60' in (S/'target/linux/generic/kernel-6.18').read_text()
+assert f'LINUX_VERSION-6.18 = .{a.kernel_patchlevel}' in (S/'target/linux/generic/kernel-6.18').read_text()
 dest=S/'package/custom/luci-theme-naoki66'
 late=S/'files/etc/uci-defaults/zz-naoki66-ui'
 late_text="#!/bin/sh\n[ -f /usr/share/naoki66/version ] || exit 1\nuci set luci.themes.naoki66='/luci-static/naoki66'\nuci set luci.main.mediaurlbase='/luci-static/naoki66'\nuci commit luci\nexit 0\n"

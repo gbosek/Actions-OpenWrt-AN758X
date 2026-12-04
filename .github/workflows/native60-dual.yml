@@ -1,8 +1,8 @@
-name: XG2010G native60 R68 network and Naoki UI refresh
-run-name: XG2010G 6.18.60 R68 + MWAN4 Chinese + Naoki UI + reviewed network refresh
+name: XG2010G 6.18.66 R68 network and Naoki UI refresh
+run-name: XG2010G 6.18.66 R68 + MWAN4 Chinese + Naoki UI + reviewed network refresh
 on:
   push:
-    branches: [work/xg2010g-native60-refresh-ui-20261128]
+    branches: [work/xg2010g-native66-r68-20261204]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ env:
   FW_AUTHOR: qwe
 jobs:
   build:
-    name: XG2010G 6.18.60 - ${{ matrix.routing }}
+    name: XG2010G 6.18.66 - ${{ matrix.routing }}
     strategy:
       fail-fast: false
       matrix:
@@ -69,10 +69,10 @@ jobs:
       - name: Strict forward patch replay and ARM64 headers
         run: |
           mkdir -p /workdir/openwrt/dl
-          curl --fail --location --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.60.tar.xz -o /workdir/openwrt/dl/linux-6.18.60.tar.xz
+          curl --fail --location --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz -o /workdir/openwrt/dl/linux-6.18.66.tar.xz
           python3 Native60/replay.py /workdir/openwrt /workdir/patch-review
-          python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/npu-helper-tests.json
-          python3 Refresh1128/test-phy-status.py /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/phy-status-tests.json
+          python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/npu-helper-tests.json
+          python3 Refresh1128/test-phy-status.py /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/phy-status-tests.json
       - uses: actions/cache@v4
         with:
           path: /workdir/openwrt/dl
@@ -85,7 +85,7 @@ jobs:
         run: |
           cd /workdir/openwrt
           make download -j8
-          python3 "$GITHUB_WORKSPACE/Refresh1128/test-maintenance.py" . --kernel /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/maintenance-validation.json
+          python3 "$GITHUB_WORKSPACE/Refresh1128/test-maintenance.py" . --kernel /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/maintenance-validation.json
       - name: Compile full firmware
         run: |
           cd /workdir/openwrt
@@ -103,20 +103,20 @@ jobs:
           test -n "$fw4_source"
           python3 Refresh1128/test-fw4.py "$fw4_source" --ucode /workdir/openwrt/staging_dir/hostpkg/bin/ucode --report /workdir/patch-review/fw4-validation.json
           unset LD_LIBRARY_PATH
-          python3 scripts/check-ppe-build.py --manifest-dir /workdir/openwrt/bin/targets/airoha/an7581 --build-dir /workdir/openwrt/build_dir
+          python3 scripts/check-ppe-build.py --manifest-dir /workdir/openwrt/bin/targets/airoha/an7581 --build-dir /workdir/openwrt/build_dir --expected-kernel 6.18.66
           python3 scripts/check-driver-fixes.py --build-dir /workdir/openwrt/build_dir --compiled --report /workdir/openwrt/bin/targets/airoha/an7581/AN7581-DRIVER-FIXES-VERIFICATION.json
           python3 scripts/check-rtl826x.py --build-dir /workdir/openwrt/build_dir --compiled --require-staged --report /workdir/openwrt/bin/targets/airoha/an7581/RTL826X-VERIFICATION.json
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.60-R68-${{ matrix.routing }}-NaokiUI-20261128-${{ github.sha }}
+          name: XG2010G-6.18.66-R68-${{ matrix.routing }}-NaokiUI-20261204-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native60-${{ matrix.routing }}-diagnostics-${{ github.sha }}
+          name: native66-${{ matrix.routing }}-diagnostics-${{ github.sha }}
           include-hidden-files: true
           path: |
             build.log

@@ -14,7 +14,7 @@ expected={'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-c
 expected|={'luci-app-airoha-npu':'2.0.0-r901','luci-app-pon-status':'0.1.0-r13','luci-theme-argon':'3.1.3-r20261106'}
 for n,ver in expected.items():assert pkgs.get(n)==ver,(n,pkgs.get(n),ver)
 for n in (['pbr','luci-app-pbr'] if v=='mwan4' else ['mwan4','luci-app-mwan4']):assert n not in pkgs,n
-assert re.match(r'^6\.18\.60(?:[.~+-]|$)',pkgs.get('kernel',''))
+assert re.match(r'^6\.18\.66(?:[.~+-]|$)',pkgs.get('kernel',''))
 assert not (root/'usr/libexec/xg2010g-cpu-policy').exists()
 assert not (root/'usr/sbin/xg-cn-split-setup').exists()
 for rel in ['usr/libexec/airoha-npu-memory','usr/libexec/rpcd/luci.airoha_npu']:

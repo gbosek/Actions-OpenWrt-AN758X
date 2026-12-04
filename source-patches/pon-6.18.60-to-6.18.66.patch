@@ -1,0 +1,3077 @@
+diff --git a/target/linux/airoha/patches-6.18/260-02-v7.3-thermal-drivers-airoha-Convert-to-regmap-API.patch b/target/linux/airoha/patches-6.18/260-02-v7.3-thermal-drivers-airoha-Convert-to-regmap-API.patch
+new file mode 100644
+index 0000000..69803c1
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/260-02-v7.3-thermal-drivers-airoha-Convert-to-regmap-API.patch
+@@ -0,0 +1,208 @@
++From a3137f1aa44cd431e495afb6a97ccc498b9ebe75 Mon Sep 17 00:00:00 2001
++From: Christian Marangi <ansuelsmth@gmail.com>
++Date: Thu, 2 Jul 2026 11:48:31 +0200
++Subject: [PATCH 2/6] thermal/drivers/airoha: Convert to regmap API
++
++In preparation for support of Airoha AN7583, convert the driver to
++regmap API. This is needed as Airoha AN7583 will be based on syscon
++regmap.
++
++Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260702094846.17325-4-ansuelsmth@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 77 +++++++++++++++++++-------------
++ 1 file changed, 45 insertions(+), 32 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -194,7 +194,7 @@
++ #define AIROHA_MAX_SAMPLES			6
++ 
++ struct airoha_thermal_priv {
++-	void __iomem *base;
+++	struct regmap *map;
++ 	struct regmap *chip_scu;
++ 	struct resource scu_adc_res;
++ 
++@@ -265,8 +265,8 @@ static int airoha_thermal_set_trips(stru
++ 			       RAW_TO_TEMP(priv, FIELD_MAX(EN7581_DOUT_TADC_MASK)));
++ 
++ 		/* We offset the high temp of 1°C to trigger correct event */
++-		writel(TEMP_TO_RAW(priv, high) >> 4,
++-		       priv->base + EN7581_TEMPOFFSETH);
+++		regmap_write(priv->map, EN7581_TEMPOFFSETH,
+++			     TEMP_TO_RAW(priv, high) >> 4);
++ 
++ 		enable_monitor = true;
++ 	}
++@@ -277,15 +277,15 @@ static int airoha_thermal_set_trips(stru
++ 			      RAW_TO_TEMP(priv, FIELD_MAX(EN7581_DOUT_TADC_MASK)));
++ 
++ 		/* We offset the low temp of 1°C to trigger correct event */
++-		writel(TEMP_TO_RAW(priv, low) >> 4,
++-		       priv->base + EN7581_TEMPOFFSETL);
+++		regmap_write(priv->map, EN7581_TEMPOFFSETL,
+++			     TEMP_TO_RAW(priv, low) >> 4);
++ 
++ 		enable_monitor = true;
++ 	}
++ 
++ 	/* Enable sensor 0 monitor after trip are set */
++ 	if (enable_monitor)
++-		writel(EN7581_SENSE0_EN, priv->base + EN7581_TEMPMONCTL0);
+++		regmap_write(priv->map, EN7581_TEMPMONCTL0, EN7581_SENSE0_EN);
++ 
++ 	return 0;
++ }
++@@ -300,9 +300,9 @@ static irqreturn_t airoha_thermal_irq(in
++ 	struct airoha_thermal_priv *priv = data;
++ 	enum thermal_notify_event event;
++ 	bool update = false;
++-	u32 status;
+++	u32 status = 0;
++ 
++-	status = readl(priv->base + EN7581_TEMPMONINTSTS);
+++	regmap_read(priv->map, EN7581_TEMPMONINTSTS, &status);
++ 	switch (status & (EN7581_HOFSINTSTS0 | EN7581_LOFSINTSTS0)) {
++ 	case EN7581_HOFSINTSTS0:
++ 		event = THERMAL_TRIP_VIOLATED;
++@@ -318,7 +318,7 @@ static irqreturn_t airoha_thermal_irq(in
++ 	}
++ 
++ 	/* Reset Interrupt */
++-	writel(status, priv->base + EN7581_TEMPMONINTSTS);
+++	regmap_write(priv->map, EN7581_TEMPMONINTSTS, status);
++ 
++ 	if (update)
++ 		thermal_zone_device_update(priv->tz, event);
++@@ -329,18 +329,19 @@ static irqreturn_t airoha_thermal_irq(in
++ static void airoha_thermal_setup_adc_val(struct device *dev,
++ 					 struct airoha_thermal_priv *priv)
++ {
++-	u32 efuse_calib_info, cpu_sensor;
+++	u32 efuse_calib_info = 0;
+++	u32 cpu_sensor = 0;
++ 
++ 	/* Setup thermal sensor to ADC mode and setup the mux to DIODE1 */
++ 	airoha_init_thermal_ADC_mode(priv);
++ 	/* sleep 10 ms for ADC to enable */
++ 	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
++ 
++-	efuse_calib_info = readl(priv->base + EN7581_EFUSE_TEMP_OFFSET_REG);
+++	regmap_read(priv->map, EN7581_EFUSE_TEMP_OFFSET_REG, &efuse_calib_info);
++ 	if (efuse_calib_info) {
++ 		priv->default_offset = FIELD_GET(EN7581_EFUSE_TEMP_OFFSET, efuse_calib_info);
++ 		/* Different slope are applied if the sensor is used for CPU or for package */
++-		cpu_sensor = readl(priv->base + EN7581_EFUSE_TEMP_CPU_SENSOR_REG);
+++		regmap_read(priv->map, EN7581_EFUSE_TEMP_CPU_SENSOR_REG, &cpu_sensor);
++ 		if (cpu_sensor) {
++ 			priv->default_slope = EN7581_SLOPE_X100_DIO_DEFAULT;
++ 			priv->init_temp = EN7581_INIT_TEMP_FTK_X10;
++@@ -359,8 +360,8 @@ static void airoha_thermal_setup_adc_val
++ static void airoha_thermal_setup_monitor(struct airoha_thermal_priv *priv)
++ {
++ 	/* Set measure mode */
++-	writel(FIELD_PREP(EN7581_MSRCTL0, EN7581_MSRCTL_6SAMPLE_MAX_MIX_AVG4),
++-	       priv->base + EN7581_TEMPMSRCTL0);
+++	regmap_write(priv->map, EN7581_TEMPMSRCTL0,
+++		     FIELD_PREP(EN7581_MSRCTL0, EN7581_MSRCTL_6SAMPLE_MAX_MIX_AVG4));
++ 
++ 	/*
++ 	 * Configure ADC valid reading addr
++@@ -375,15 +376,15 @@ static void airoha_thermal_setup_monitor
++ 	 * We set valid instead of volt as we don't enable valid/volt
++ 	 * split reading and AHB read valid addr in such case.
++ 	 */
++-	writel(priv->scu_adc_res.start + EN7581_DOUT_TADC,
++-	       priv->base + EN7581_TEMPADCVALIDADDR);
+++	regmap_write(priv->map, EN7581_TEMPADCVALIDADDR,
+++		     priv->scu_adc_res.start + EN7581_DOUT_TADC);
++ 
++ 	/*
++ 	 * Configure valid bit on a fake value of bit 16. The ADC outputs
++ 	 * max of 2 bytes for voltage.
++ 	 */
++-	writel(FIELD_PREP(EN7581_ADV_RD_VALID_POS, 16),
++-	       priv->base + EN7581_TEMPADCVALIDMASK);
+++	regmap_write(priv->map, EN7581_TEMPADCVALIDMASK,
+++		     FIELD_PREP(EN7581_ADV_RD_VALID_POS, 16));
++ 
++ 	/*
++ 	 * AHB supports max 12 bytes for ADC voltage. Shift the read
++@@ -391,40 +392,52 @@ static void airoha_thermal_setup_monitor
++ 	 * in the order of half a °C and is acceptable in the context
++ 	 * of triggering interrupt in critical condition.
++ 	 */
++-	writel(FIELD_PREP(EN7581_ADC_VOLTAGE_SHIFT, 4),
++-	       priv->base + EN7581_TEMPADCVOLTAGESHIFT);
+++	regmap_write(priv->map, EN7581_TEMPADCVOLTAGESHIFT,
+++		     FIELD_PREP(EN7581_ADC_VOLTAGE_SHIFT, 4));
++ 
++ 	/* BUS clock is 300MHz counting unit is 3 * 68.64 * 256 = 52.715us */
++-	writel(FIELD_PREP(EN7581_PERIOD_UNIT, 3),
++-	       priv->base + EN7581_TEMPMONCTL1);
+++	regmap_write(priv->map, EN7581_TEMPMONCTL1,
+++		     FIELD_PREP(EN7581_PERIOD_UNIT, 3));
++ 
++ 	/*
++ 	 * filt interval is 1 * 52.715us = 52.715us,
++ 	 * sen interval is 379 * 52.715us = 19.97ms
++ 	 */
++-	writel(FIELD_PREP(EN7581_FILT_INTERVAL, 1) |
++-	       FIELD_PREP(EN7581_SEN_INTERVAL, 379),
++-	       priv->base + EN7581_TEMPMONCTL2);
+++	regmap_write(priv->map, EN7581_TEMPMONCTL2,
+++		     FIELD_PREP(EN7581_FILT_INTERVAL, 1) |
+++		     FIELD_PREP(EN7581_SEN_INTERVAL, 379));
++ 
++ 	/* AHB poll is set to 146 * 68.64 = 10.02us */
++-	writel(FIELD_PREP(EN7581_ADC_POLL_INTVL, 146),
++-	       priv->base + EN7581_TEMPAHBPOLL);
+++	regmap_write(priv->map, EN7581_TEMPAHBPOLL,
+++		     FIELD_PREP(EN7581_ADC_POLL_INTVL, 146));
++ }
++ 
+++static const struct regmap_config airoha_thermal_regmap_config = {
+++	.reg_bits		= 32,
+++	.reg_stride		= 4,
+++	.val_bits		= 32,
+++};
+++
++ static int airoha_thermal_probe(struct platform_device *pdev)
++ {
++ 	struct airoha_thermal_priv *priv;
++ 	struct device_node *chip_scu_np;
++ 	struct device *dev = &pdev->dev;
+++	void __iomem *base;
++ 	int irq, ret;
++ 
++ 	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
++ 	if (!priv)
++ 		return -ENOMEM;
++ 
++-	priv->base = devm_platform_ioremap_resource(pdev, 0);
++-	if (IS_ERR(priv->base))
++-		return PTR_ERR(priv->base);
+++	base = devm_platform_ioremap_resource(pdev, 0);
+++	if (IS_ERR(base))
+++		return PTR_ERR(base);
+++
+++	priv->map = devm_regmap_init_mmio(dev, base,
+++					  &airoha_thermal_regmap_config);
+++	if (IS_ERR(priv->map))
+++		return PTR_ERR(priv->map);
++ 
++ 	chip_scu_np = of_parse_phandle(dev->of_node, "airoha,chip-scu", 0);
++ 	if (!chip_scu_np)
++@@ -463,8 +476,8 @@ static int airoha_thermal_probe(struct p
++ 	}
++ 
++ 	/* Enable LOW and HIGH interrupt */
++-	writel(EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0,
++-	       priv->base + EN7581_TEMPMONINT);
+++	regmap_write(priv->map, EN7581_TEMPMONINT,
+++		     EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0);
++ 
++ 	return 0;
++ }
+diff --git a/target/linux/airoha/patches-6.18/260-03-v7.3-thermal-drivers-airoha-Generalize-probe-function.patch b/target/linux/airoha/patches-6.18/260-03-v7.3-thermal-drivers-airoha-Generalize-probe-function.patch
+new file mode 100644
+index 0000000..1cc6448
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/260-03-v7.3-thermal-drivers-airoha-Generalize-probe-function.patch
+@@ -0,0 +1,238 @@
++From 62f6a66189b161d475dbdb31055b3ce8963cc418 Mon Sep 17 00:00:00 2001
++From: Christian Marangi <ansuelsmth@gmail.com>
++Date: Thu, 2 Jul 2026 11:48:32 +0200
++Subject: [PATCH 3/6] thermal/drivers/airoha: Generalize probe function
++
++In preparation for support of Airoha AN7583, generalize the probe
++function to address for the 2 SoC difference.
++
++Implement a match_data struct where it's possible to define a more
++specific probe and post_probe function and specific thermal ops and
++pllrg protect value.
++
++Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260702094846.17325-5-ansuelsmth@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 102 +++++++++++++++++++++++--------
++ 1 file changed, 75 insertions(+), 27 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -198,12 +198,23 @@ struct airoha_thermal_priv {
++ 	struct regmap *chip_scu;
++ 	struct resource scu_adc_res;
++ 
+++	u32 pllrg_protect;
+++
++ 	struct thermal_zone_device *tz;
++ 	int init_temp;
++ 	int default_slope;
++ 	int default_offset;
++ };
++ 
+++struct airoha_thermal_soc_data {
+++	u32 pllrg_protect;
+++
+++	const struct thermal_zone_device_ops *thdev_ops;
+++	int (*probe)(struct platform_device *pdev,
+++		     struct airoha_thermal_priv *priv);
+++	int (*post_probe)(struct platform_device *pdev);
+++};
+++
++ static int airoha_get_thermal_ADC(struct airoha_thermal_priv *priv)
++ {
++ 	u32 val;
++@@ -220,7 +231,8 @@ static void airoha_init_thermal_ADC_mode
++ 	regmap_read(priv->chip_scu, EN7581_PLLRG_PROTECT, &pllrg);
++ 
++ 	/* Give access to thermal regs */
++-	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, EN7581_SCU_THERMAL_PROTECT_KEY);
+++	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT,
+++		     priv->pllrg_protect);
++ 	adc_mux = FIELD_PREP(EN7581_MUX_TADC, EN7581_SCU_THERMAL_MUX_DIODE1);
++ 	regmap_write(priv->chip_scu, EN7581_PWD_TADC, adc_mux);
++ 
++@@ -228,7 +240,7 @@ static void airoha_init_thermal_ADC_mode
++ 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, pllrg);
++ }
++ 
++-static int airoha_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
+++static int en7581_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
++ {
++ 	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
++ 	int min_value, max_value, avg_value, value;
++@@ -253,7 +265,7 @@ static int airoha_thermal_get_temp(struc
++ 	return 0;
++ }
++ 
++-static int airoha_thermal_set_trips(struct thermal_zone_device *tz, int low,
+++static int en7581_thermal_set_trips(struct thermal_zone_device *tz, int low,
++ 				    int high)
++ {
++ 	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
++@@ -290,12 +302,12 @@ static int airoha_thermal_set_trips(stru
++ 	return 0;
++ }
++ 
++-static const struct thermal_zone_device_ops thdev_ops = {
++-	.get_temp = airoha_thermal_get_temp,
++-	.set_trips = airoha_thermal_set_trips,
+++static const struct thermal_zone_device_ops en7581_thdev_ops = {
+++	.get_temp = en7581_thermal_get_temp,
+++	.set_trips = en7581_thermal_set_trips,
++ };
++ 
++-static irqreturn_t airoha_thermal_irq(int irq, void *data)
+++static irqreturn_t en7581_thermal_irq(int irq, void *data)
++ {
++ 	struct airoha_thermal_priv *priv = data;
++ 	enum thermal_notify_event event;
++@@ -326,7 +338,7 @@ static irqreturn_t airoha_thermal_irq(in
++ 	return IRQ_HANDLED;
++ }
++ 
++-static void airoha_thermal_setup_adc_val(struct device *dev,
+++static void en7581_thermal_setup_adc_val(struct device *dev,
++ 					 struct airoha_thermal_priv *priv)
++ {
++ 	u32 efuse_calib_info = 0;
++@@ -357,7 +369,7 @@ static void airoha_thermal_setup_adc_val
++ 	}
++ }
++ 
++-static void airoha_thermal_setup_monitor(struct airoha_thermal_priv *priv)
+++static void en7581_thermal_setup_monitor(struct airoha_thermal_priv *priv)
++ {
++ 	/* Set measure mode */
++ 	regmap_write(priv->map, EN7581_TEMPMSRCTL0,
++@@ -412,30 +424,25 @@ static void airoha_thermal_setup_monitor
++ 		     FIELD_PREP(EN7581_ADC_POLL_INTVL, 146));
++ }
++ 
++-static const struct regmap_config airoha_thermal_regmap_config = {
+++static const struct regmap_config en7581_thermal_regmap_config = {
++ 	.reg_bits		= 32,
++ 	.reg_stride		= 4,
++ 	.val_bits		= 32,
++ };
++ 
++-static int airoha_thermal_probe(struct platform_device *pdev)
+++static int en7581_thermal_probe(struct platform_device *pdev,
+++				struct airoha_thermal_priv *priv)
++ {
++-	struct airoha_thermal_priv *priv;
++ 	struct device_node *chip_scu_np;
++ 	struct device *dev = &pdev->dev;
++ 	void __iomem *base;
++-	int irq, ret;
++-
++-	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
++-	if (!priv)
++-		return -ENOMEM;
++ 
++ 	base = devm_platform_ioremap_resource(pdev, 0);
++ 	if (IS_ERR(base))
++ 		return PTR_ERR(base);
++ 
++ 	priv->map = devm_regmap_init_mmio(dev, base,
++-					  &airoha_thermal_regmap_config);
+++					  &en7581_thermal_regmap_config);
++ 	if (IS_ERR(priv->map))
++ 		return PTR_ERR(priv->map);
++ 
++@@ -450,17 +457,16 @@ static int airoha_thermal_probe(struct p
++ 	of_address_to_resource(chip_scu_np, 0, &priv->scu_adc_res);
++ 	of_node_put(chip_scu_np);
++ 
++-	airoha_thermal_setup_monitor(priv);
++-	airoha_thermal_setup_adc_val(dev, priv);
+++	en7581_thermal_setup_monitor(priv);
+++	en7581_thermal_setup_adc_val(dev, priv);
++ 
++-	/* register of thermal sensor and get info from DT */
++-	priv->tz = devm_thermal_of_zone_register(dev, 0, priv, &thdev_ops);
++-	if (IS_ERR(priv->tz)) {
++-		dev_err(dev, "register thermal zone sensor failed\n");
++-		return PTR_ERR(priv->tz);
++-	}
+++	return 0;
+++}
++ 
++-	platform_set_drvdata(pdev, priv);
+++static int en7581_thermal_post_probe(struct platform_device *pdev)
+++{
+++	struct airoha_thermal_priv *priv = platform_get_drvdata(pdev);
+++	int irq, ret;
++ 
++ 	/* After zone registration: the handler uses priv->tz */
++ 	irq = platform_get_irq(pdev, 0);
++@@ -468,22 +474,64 @@ static int airoha_thermal_probe(struct p
++ 		return irq;
++ 
++ 	ret = devm_request_threaded_irq(&pdev->dev, irq, NULL,
++-					airoha_thermal_irq, IRQF_ONESHOT,
+++					en7581_thermal_irq, IRQF_ONESHOT,
++ 					pdev->name, priv);
++ 	if (ret) {
++-		dev_err(dev, "Can't get interrupt working.\n");
+++		dev_err(&pdev->dev, "Can't get interrupt working.\n");
++ 		return ret;
++ 	}
++ 
++-	/* Enable LOW and HIGH interrupt */
+++	/* Enable LOW and HIGH interrupt (if supported) */
++ 	regmap_write(priv->map, EN7581_TEMPMONINT,
++ 		     EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0);
++ 
++ 	return 0;
++ }
++ 
+++static int airoha_thermal_probe(struct platform_device *pdev)
+++{
+++	const struct airoha_thermal_soc_data *soc_data;
+++	struct airoha_thermal_priv *priv;
+++	struct device *dev = &pdev->dev;
+++	int ret;
+++
+++	soc_data = device_get_match_data(dev);
+++
+++	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
+++	if (!priv)
+++		return -ENOMEM;
+++
+++	priv->pllrg_protect = soc_data->pllrg_protect;
+++
+++	if (!soc_data->probe)
+++		return -EINVAL;
+++
+++	ret = soc_data->probe(pdev, priv);
+++	if (ret)
+++		return ret;
+++
+++	/* register of thermal sensor and get info from DT */
+++	priv->tz = devm_thermal_of_zone_register(dev, 0, priv,
+++						 soc_data->thdev_ops);
+++	if (IS_ERR(priv->tz)) {
+++		dev_err(dev, "register thermal zone sensor failed\n");
+++		return PTR_ERR(priv->tz);
+++	}
+++
+++	platform_set_drvdata(pdev, priv);
+++
+++	return soc_data->post_probe ? soc_data->post_probe(pdev) : 0;
+++}
+++
+++static const struct airoha_thermal_soc_data en7581_data = {
+++	.pllrg_protect = EN7581_SCU_THERMAL_PROTECT_KEY,
+++	.thdev_ops = &en7581_thdev_ops,
+++	.probe = &en7581_thermal_probe,
+++	.post_probe = &en7581_thermal_post_probe,
+++};
+++
++ static const struct of_device_id airoha_thermal_match[] = {
++-	{ .compatible = "airoha,en7581-thermal" },
+++	{ .compatible = "airoha,en7581-thermal", .data = &en7581_data },
++ 	{},
++ };
++ MODULE_DEVICE_TABLE(of, airoha_thermal_match);
+diff --git a/target/linux/airoha/patches-6.18/260-04-v7.3-thermal-drivers-airoha-Generalize-get_thermal_ADC-an.patch b/target/linux/airoha/patches-6.18/260-04-v7.3-thermal-drivers-airoha-Generalize-get_thermal_ADC-an.patch
+new file mode 100644
+index 0000000..e1b6836
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/260-04-v7.3-thermal-drivers-airoha-Generalize-get_thermal_ADC-an.patch
+@@ -0,0 +1,135 @@
++From 86741c9128629a3059a0a759b665442958dedea0 Mon Sep 17 00:00:00 2001
++From: Christian Marangi <ansuelsmth@gmail.com>
++Date: Thu, 2 Jul 2026 11:48:33 +0200
++Subject: [PATCH 4/6] thermal/drivers/airoha: Generalize get_thermal_ADC and
++ set_mux function
++
++In preparation for support of Airoha AN7583, generalize
++get_thermal_ADC() and set_thermal_mux() with the use of reg_field API.
++
++This is to take into account the same logic between the current
++supported SoC and the new one but with different register address.
++
++While at it also further improve some comments and move sleep inside the
++set_thermal_mux function.
++
++Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260702094846.17325-6-ansuelsmth@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 56 +++++++++++++++++++++++++-------
++ 1 file changed, 44 insertions(+), 12 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -193,9 +193,18 @@
++ 
++ #define AIROHA_MAX_SAMPLES			6
++ 
+++enum airoha_thermal_chip_scu_field {
+++	AIROHA_THERMAL_DOUT_TADC,
+++	AIROHA_THERMAL_MUX_TADC,
+++
+++	/* keep last */
+++	AIROHA_THERMAL_FIELD_MAX,
+++};
+++
++ struct airoha_thermal_priv {
++ 	struct regmap *map;
++ 	struct regmap *chip_scu;
+++	struct regmap_field *chip_scu_fields[AIROHA_THERMAL_FIELD_MAX];
++ 	struct resource scu_adc_res;
++ 
++ 	u32 pllrg_protect;
++@@ -219,25 +228,32 @@ static int airoha_get_thermal_ADC(struct
++ {
++ 	u32 val;
++ 
++-	regmap_read(priv->chip_scu, EN7581_DOUT_TADC, &val);
++-	return FIELD_GET(EN7581_DOUT_TADC_MASK, val);
+++	regmap_field_read(priv->chip_scu_fields[AIROHA_THERMAL_DOUT_TADC],
+++			  &val);
+++	return val;
++ }
++ 
++-static void airoha_init_thermal_ADC_mode(struct airoha_thermal_priv *priv)
+++static void airoha_set_thermal_mux(struct airoha_thermal_priv *priv,
+++				   int tdac_idx)
++ {
++-	u32 adc_mux, pllrg;
+++	u32 pllrg;
++ 
++ 	/* Save PLLRG current value */
++ 	regmap_read(priv->chip_scu, EN7581_PLLRG_PROTECT, &pllrg);
++ 
++-	/* Give access to thermal regs */
+++	/* Give access to Thermal regs */
++ 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT,
++ 		     priv->pllrg_protect);
++-	adc_mux = FIELD_PREP(EN7581_MUX_TADC, EN7581_SCU_THERMAL_MUX_DIODE1);
++-	regmap_write(priv->chip_scu, EN7581_PWD_TADC, adc_mux);
+++
+++	/* Configure Thermal ADC mux to tdac_idx */
+++	regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
+++			   tdac_idx);
++ 
++ 	/* Restore PLLRG value on exit */
++ 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, pllrg);
+++
+++	/* Sleep 10 ms for Thermal ADC to enable */
+++	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
++ }
++ 
++ static int en7581_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
++@@ -344,10 +360,8 @@ static void en7581_thermal_setup_adc_val
++ 	u32 efuse_calib_info = 0;
++ 	u32 cpu_sensor = 0;
++ 
++-	/* Setup thermal sensor to ADC mode and setup the mux to DIODE1 */
++-	airoha_init_thermal_ADC_mode(priv);
++-	/* sleep 10 ms for ADC to enable */
++-	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
+++	/* Setup Thermal Sensor to ADC mode and setup the mux to DIODE1 */
+++	airoha_set_thermal_mux(priv, EN7581_SCU_THERMAL_MUX_DIODE1);
++ 
++ 	regmap_read(priv->map, EN7581_EFUSE_TEMP_OFFSET_REG, &efuse_calib_info);
++ 	if (efuse_calib_info) {
++@@ -430,12 +444,18 @@ static const struct regmap_config en7581
++ 	.val_bits		= 32,
++ };
++ 
+++static const struct reg_field en7581_chip_scu_fields[AIROHA_THERMAL_FIELD_MAX] = {
+++	[AIROHA_THERMAL_DOUT_TADC] = REG_FIELD(EN7581_DOUT_TADC, 0, 15),
+++	[AIROHA_THERMAL_MUX_TADC] = REG_FIELD(EN7581_PWD_TADC, 1, 3),
+++};
+++
++ static int en7581_thermal_probe(struct platform_device *pdev,
++ 				struct airoha_thermal_priv *priv)
++ {
++ 	struct device_node *chip_scu_np;
++ 	struct device *dev = &pdev->dev;
++ 	void __iomem *base;
+++	int i;
++ 
++ 	base = devm_platform_ioremap_resource(pdev, 0);
++ 	if (IS_ERR(base))
++@@ -454,6 +474,19 @@ static int en7581_thermal_probe(struct p
++ 	if (IS_ERR(priv->chip_scu))
++ 		return PTR_ERR(priv->chip_scu);
++ 
+++	for (i = 0; i < AIROHA_THERMAL_FIELD_MAX; i++) {
+++		struct regmap_field *field;
+++
+++		field = devm_regmap_field_alloc(dev, priv->chip_scu,
+++						en7581_chip_scu_fields[i]);
+++		if (IS_ERR(field)) {
+++			of_node_put(chip_scu_np);
+++			return PTR_ERR(field);
+++		}
+++
+++		priv->chip_scu_fields[i] = field;
+++	}
+++
++ 	of_address_to_resource(chip_scu_np, 0, &priv->scu_adc_res);
++ 	of_node_put(chip_scu_np);
++ 
+diff --git a/target/linux/airoha/patches-6.18/260-05-v7.3-dt-bindings-arm-airoha-Add-the-chip-scu-node-for-AN7.patch b/target/linux/airoha/patches-6.18/260-05-v7.3-dt-bindings-arm-airoha-Add-the-chip-scu-node-for-AN7.patch
+new file mode 100644
+index 0000000..4aa7fe0
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/260-05-v7.3-dt-bindings-arm-airoha-Add-the-chip-scu-node-for-AN7.patch
+@@ -0,0 +1,52 @@
++From fff997256c652d3405c71dd107fe5756c8295963 Mon Sep 17 00:00:00 2001
++From: Christian Marangi <ansuelsmth@gmail.com>
++Date: Thu, 2 Jul 2026 11:48:34 +0200
++Subject: [PATCH 5/6] dt-bindings: arm: airoha: Add the chip-scu node for
++ AN7583 SoC
++
++Document support for Airoha AN7583 chip-scu node.
++
++This is similar to Airoha EN7581 with the addition of the presence of
++thermal sensor in addition to controlling HW PIN and other miscellaneous
++pheriperals.
++
++Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Reviewed-by: Krzysztof Kozlowski <krzysztof.kozlowski@oss.qualcomm.com>
++Link: https://patch.msgid.link/20260702094846.17325-7-ansuelsmth@gmail.com
++---
++ .../bindings/arm/airoha,en7581-chip-scu.yaml       | 14 ++++++++++++++
++ 1 file changed, 14 insertions(+)
++
++--- a/Documentation/devicetree/bindings/arm/airoha,en7581-chip-scu.yaml
+++++ b/Documentation/devicetree/bindings/arm/airoha,en7581-chip-scu.yaml
++@@ -19,15 +19,29 @@ properties:
++     items:
++       - enum:
++           - airoha,en7581-chip-scu
+++          - airoha,an7583-chip-scu
++       - const: syscon
++ 
++   reg:
++     maxItems: 1
++ 
+++  '#thermal-sensor-cells':
+++    const: 0
+++
++ required:
++   - compatible
++   - reg
++ 
+++if:
+++  properties:
+++    compatible:
+++      contains:
+++        const: airoha,en7581-chip-scu
+++
+++then:
+++  properties:
+++    '#thermal-sensor-cells': false
+++
++ additionalProperties: false
++ 
++ examples:
+diff --git a/target/linux/airoha/patches-6.18/260-06-v7.3-thermal-drivers-airoha-Add-support-for-AN7583-Therma.patch b/target/linux/airoha/patches-6.18/260-06-v7.3-thermal-drivers-airoha-Add-support-for-AN7583-Therma.patch
+new file mode 100644
+index 0000000..69d2c03
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/260-06-v7.3-thermal-drivers-airoha-Add-support-for-AN7583-Therma.patch
+@@ -0,0 +1,283 @@
++From b20d9782756a05ddae69512d79ffa0353c488b38 Mon Sep 17 00:00:00 2001
++From: Christian Marangi <ansuelsmth@gmail.com>
++Date: Thu, 2 Jul 2026 11:48:35 +0200
++Subject: [PATCH 6/6] thermal/drivers/airoha: Add support for AN7583 Thermal
++ Sensor
++
++Add support for Airoha AN7583 Thermal driver. This apply similar logic
++on how to read the temperature but totally drop support for the
++PTP_THERMAL subsystem. PTP_THERMAL subsystem was a way to trigger trip
++point from hardware by configuring how to read the temperature
++internally.
++
++This subsystem has been totally removed from Airoha AN7583 permitting
++only to read the temperature.
++
++The SoC support up to 3 sensor but the original driver always read the
++BGA sensor hence it's currently implemented reading only this specific
++sensor. Reference and values for the other 2 sensor are defined for
++further implementation if confirmed working.
++
++set_thermal_mux() is extended to also address muxing the sensor as
++AN7583 use a different way to read the temperature from 3 different
++diode. The EN7581 code is updated to account for these changes.
++
++Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260702094846.17325-8-ansuelsmth@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 161 ++++++++++++++++++++++++++++++-
++ 1 file changed, 157 insertions(+), 4 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -18,6 +18,12 @@
++ #define EN7581_DOUT_TADC			0x2f8
++ #define   EN7581_DOUT_TADC_MASK			GENMASK(15, 0)
++ 
+++#define AN7583_MUX_SENSOR			0x2a0
+++#define   AN7583_LOAD_ADJ			GENMASK(3, 2)
+++#define AN7583_MUX_TADC				0x2e4
+++#define   AN7583_MUX_TADC_MASK			GENMASK(3, 1)
+++#define AN7583_DOUT_TADC			0x2f0
+++
++ /* PTP_THERMAL regs */
++ #define EN7581_TEMPMONCTL0			0x800
++ #define   EN7581_SENSE3_EN			BIT(3)
++@@ -181,6 +187,11 @@
++ #define EN7581_SCU_THERMAL_PROTECT_KEY		0x12
++ #define EN7581_SCU_THERMAL_MUX_DIODE1		0x7
++ 
+++#define AN7583_SCU_THERMAL_PROTECT_KEY		0x80
+++#define AN7583_NUM_SENSOR			3
+++
+++#define AIROHA_THERMAL_NO_MUX_SENSOR		-1
+++
++ /* Convert temp to raw value as read from ADC	((((temp / 100) - init) * slope) / 1000) + offset */
++ #define TEMP_TO_RAW(priv, temp)			((((((temp) / 100) - (priv)->init_temp) * \
++ 						  (priv)->default_slope) / 1000) + \
++@@ -193,8 +204,39 @@
++ 
++ #define AIROHA_MAX_SAMPLES			6
++ 
+++/*
+++ * AN7583 supports all these ADC mux but the original driver
+++ * always checked temp with the AN7583_BGP_TEMP_SENSOR.
+++ * Assume using the other sensor temperature is invalid and
+++ * always read from AN7583_BGP_TEMP_SENSOR.
+++ *
+++ * On top of this it's defined that AN7583 supports 3
+++ * sensor: AN7583_BGP_TEMP_SENSOR, AN7583_GBE_TEMP_SENSOR,
+++ * AN7583_CPU_TEMP_SENSOR.
+++ *
+++ * Provide the ADC mux for reference.
+++ */
+++enum an7583_thermal_adc_mux {
+++	AN7583_BGP_TEMP_SENSOR,
+++	AN7583_PAD_AVS,
+++	AN7583_CORE_POWER,
+++	AN7583_AVSDAC_OUT,
+++	AN7583_VCM,
+++	AN7583_GBE_TEMP_SENSOR,
+++	AN7583_CPU_TEMP_SENSOR,
+++
+++	AN7583_ADC_MUX_MAX,
+++};
+++
+++enum an7583_thermal_diode_mux {
+++	AN7583_D0_TADC,
+++	AN7583_ZERO_TADC,
+++	AN7583_D1_TADC,
+++};
+++
++ enum airoha_thermal_chip_scu_field {
++ 	AIROHA_THERMAL_DOUT_TADC,
+++	AIROHA_THERMAL_MUX_SENSOR,
++ 	AIROHA_THERMAL_MUX_TADC,
++ 
++ 	/* keep last */
++@@ -208,6 +250,7 @@ struct airoha_thermal_priv {
++ 	struct resource scu_adc_res;
++ 
++ 	u32 pllrg_protect;
+++	int current_adc;
++ 
++ 	struct thermal_zone_device *tz;
++ 	int init_temp;
++@@ -224,6 +267,24 @@ struct airoha_thermal_soc_data {
++ 	int (*post_probe)(struct platform_device *pdev);
++ };
++ 
+++static const unsigned int an7583_thermal_coeff[AN7583_ADC_MUX_MAX] = {
+++	[AN7583_BGP_TEMP_SENSOR] = 973,
+++	[AN7583_GBE_TEMP_SENSOR] = 995,
+++	[AN7583_CPU_TEMP_SENSOR] = 1035,
+++};
+++
+++static const unsigned int an7583_thermal_slope[AN7583_ADC_MUX_MAX] = {
+++	[AN7583_BGP_TEMP_SENSOR] = 7440,
+++	[AN7583_GBE_TEMP_SENSOR] = 7620,
+++	[AN7583_CPU_TEMP_SENSOR] = 8390,
+++};
+++
+++static const unsigned int an7583_thermal_offset[AN7583_ADC_MUX_MAX] = {
+++	[AN7583_BGP_TEMP_SENSOR] = 294,
+++	[AN7583_GBE_TEMP_SENSOR] = 298,
+++	[AN7583_CPU_TEMP_SENSOR] = 344,
+++};
+++
++ static int airoha_get_thermal_ADC(struct airoha_thermal_priv *priv)
++ {
++ 	u32 val;
++@@ -234,7 +295,7 @@ static int airoha_get_thermal_ADC(struct
++ }
++ 
++ static void airoha_set_thermal_mux(struct airoha_thermal_priv *priv,
++-				   int tdac_idx)
+++				   int tdac_idx, int sensor_idx)
++ {
++ 	u32 pllrg;
++ 
++@@ -245,9 +306,20 @@ static void airoha_set_thermal_mux(struc
++ 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT,
++ 		     priv->pllrg_protect);
++ 
+++	/*
+++	 * Configure Thermal Sensor mux to sensor_idx.
+++	 * (if not supported, sensor_idx is AIROHA_THERMAL_NO_MUX_SENSOR)
+++	 */
+++	if (sensor_idx != AIROHA_THERMAL_NO_MUX_SENSOR)
+++		regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_SENSOR],
+++				   sensor_idx);
+++
++ 	/* Configure Thermal ADC mux to tdac_idx */
++-	regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
++-			   tdac_idx);
+++	if (priv->current_adc != tdac_idx) {
+++		regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
+++				   tdac_idx);
+++		priv->current_adc = tdac_idx;
+++	}
++ 
++ 	/* Restore PLLRG value on exit */
++ 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, pllrg);
++@@ -361,7 +433,8 @@ static void en7581_thermal_setup_adc_val
++ 	u32 cpu_sensor = 0;
++ 
++ 	/* Setup Thermal Sensor to ADC mode and setup the mux to DIODE1 */
++-	airoha_set_thermal_mux(priv, EN7581_SCU_THERMAL_MUX_DIODE1);
+++	airoha_set_thermal_mux(priv, EN7581_SCU_THERMAL_MUX_DIODE1,
+++			       AIROHA_THERMAL_NO_MUX_SENSOR);
++ 
++ 	regmap_read(priv->map, EN7581_EFUSE_TEMP_OFFSET_REG, &efuse_calib_info);
++ 	if (efuse_calib_info) {
++@@ -477,6 +550,10 @@ static int en7581_thermal_probe(struct p
++ 	for (i = 0; i < AIROHA_THERMAL_FIELD_MAX; i++) {
++ 		struct regmap_field *field;
++ 
+++		/* Skip registering MUX_SENSOR field as not supported */
+++		if (i == AIROHA_THERMAL_MUX_SENSOR)
+++			continue;
+++
++ 		field = devm_regmap_field_alloc(dev, priv->chip_scu,
++ 						en7581_chip_scu_fields[i]);
++ 		if (IS_ERR(field)) {
++@@ -521,6 +598,74 @@ static int en7581_thermal_post_probe(str
++ 	return 0;
++ }
++ 
+++static int an7583_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
+++{
+++	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
+++	int sensor_idx;
+++	int delta_diode, delta_gain;
+++	int coeff, slope, offset;
+++
+++	int diode_zero, diode_d0, diode_d1;
+++
+++	/* Always read sensor AN7583_BGP_TEMP_SENSOR */
+++	sensor_idx = AN7583_BGP_TEMP_SENSOR;
+++
+++	coeff = an7583_thermal_coeff[sensor_idx];
+++	slope = an7583_thermal_slope[sensor_idx];
+++	offset = an7583_thermal_offset[sensor_idx];
+++
+++	airoha_set_thermal_mux(priv, AN7583_ZERO_TADC, sensor_idx);
+++	diode_zero = airoha_get_thermal_ADC(priv);
+++	airoha_set_thermal_mux(priv, AN7583_D0_TADC, sensor_idx);
+++	diode_d0 = airoha_get_thermal_ADC(priv);
+++	airoha_set_thermal_mux(priv, AN7583_D1_TADC, sensor_idx);
+++	diode_d1 = airoha_get_thermal_ADC(priv);
+++
+++	delta_diode = diode_d1 - diode_d0;
+++	delta_gain = (delta_diode * coeff) / 100 + (diode_zero - diode_d1);
+++	if (!delta_gain)
+++		return -EINVAL;
+++
+++	*temp = (slope * delta_diode * 10) / delta_gain - offset * 10;
+++	*temp *= 100;
+++
+++	return 0;
+++}
+++
+++static const struct thermal_zone_device_ops an7583_tz_ops = {
+++	.get_temp = an7583_thermal_get_temp,
+++};
+++
+++static const struct reg_field an7583_chip_scu_fields[AIROHA_THERMAL_FIELD_MAX] = {
+++	[AIROHA_THERMAL_DOUT_TADC] = REG_FIELD(AN7583_DOUT_TADC, 0, 31),
+++	[AIROHA_THERMAL_MUX_TADC] = REG_FIELD(AN7583_MUX_TADC, 1, 3),
+++	[AIROHA_THERMAL_MUX_SENSOR] = REG_FIELD(AN7583_MUX_SENSOR, 2, 3),
+++};
+++
+++static int an7583_thermal_probe(struct platform_device *pdev,
+++				struct airoha_thermal_priv *priv)
+++{
+++	struct device *dev = &pdev->dev;
+++	int i;
+++
+++	priv->chip_scu = device_node_to_regmap(dev->of_node);
+++	if (IS_ERR(priv->chip_scu))
+++		return PTR_ERR(priv->chip_scu);
+++
+++	for (i = 0; i < AIROHA_THERMAL_FIELD_MAX; i++) {
+++		struct regmap_field *field;
+++
+++		field = devm_regmap_field_alloc(dev, priv->chip_scu,
+++						an7583_chip_scu_fields[i]);
+++		if (IS_ERR(field))
+++			return PTR_ERR(field);
+++
+++		priv->chip_scu_fields[i] = field;
+++	}
+++
+++	return 0;
+++}
+++
++ static int airoha_thermal_probe(struct platform_device *pdev)
++ {
++ 	const struct airoha_thermal_soc_data *soc_data;
++@@ -535,6 +680,7 @@ static int airoha_thermal_probe(struct p
++ 		return -ENOMEM;
++ 
++ 	priv->pllrg_protect = soc_data->pllrg_protect;
+++	priv->current_adc = -1;
++ 
++ 	if (!soc_data->probe)
++ 		return -EINVAL;
++@@ -563,8 +709,15 @@ static const struct airoha_thermal_soc_d
++ 	.post_probe = &en7581_thermal_post_probe,
++ };
++ 
+++static const struct airoha_thermal_soc_data an7583_data = {
+++	.pllrg_protect = AN7583_SCU_THERMAL_PROTECT_KEY,
+++	.thdev_ops = &an7583_tz_ops,
+++	.probe = &an7583_thermal_probe,
+++};
+++
++ static const struct of_device_id airoha_thermal_match[] = {
++ 	{ .compatible = "airoha,en7581-thermal", .data = &en7581_data },
+++	{ .compatible = "airoha,an7583-chip-scu", .data = &an7583_data },
++ 	{},
++ };
++ MODULE_DEVICE_TABLE(of, airoha_thermal_match);
+diff --git a/target/linux/airoha/patches-6.18/262-01-v7.4-thermal-drivers-airoha-Fix-AN7583-ADC-mux-field-mapp.patch b/target/linux/airoha/patches-6.18/262-01-v7.4-thermal-drivers-airoha-Fix-AN7583-ADC-mux-field-mapp.patch
+new file mode 100644
+index 0000000..a8895d4
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/262-01-v7.4-thermal-drivers-airoha-Fix-AN7583-ADC-mux-field-mapp.patch
+@@ -0,0 +1,53 @@
++From 4a0f3193c68eb41882ccf7c298f5cd0b17efb8ab Mon Sep 17 00:00:00 2001
++From: Vitaliy Sochnev <sochnev.v.74@gmail.com>
++Date: Tue, 29 Sep 2026 19:52:06 +0300
++Subject: [PATCH 1/4] thermal/drivers/airoha: Fix AN7583 ADC mux field mapping
++
++On AN7583, bits 3:1 of 0x2e4 select the sensor (0 bandgap, 5 GbE, 6 CPU)
++and bits 3:2 of 0x2a0 select the diode (0 D0, 1 ZERO, 2 D1). The driver
++names them the other way round: MUX_TADC is 0x2e4, MUX_SENSOR is 0x2a0.
++
++v5 of the AN7583 series swapped the airoha_set_thermal_mux() arguments
++to match these names. The diode index now goes to the sensor selector,
++so the zone reads mux positions 1, 0 and 2 (PAD_AVS, bandgap, core
++voltage) instead of the bandgap diodes. On a Nokia XG-040G-MF the result
++crosses the critical trip and the board powers off during boot.
++
++Swap the field definitions. MUX_TADC then selects the diode, as on
++EN7581, and the existing call order is correct.
++
++Fixes: b20d9782756a ("thermal/drivers/airoha: Add support for AN7583 Thermal Sensor")
++Signed-off-by: Vitaliy Sochnev <sochnev.v.74@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260929165209.69669-2-sochnev.v.74@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 10 +++++-----
++ 1 file changed, 5 insertions(+), 5 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -18,10 +18,10 @@
++ #define EN7581_DOUT_TADC			0x2f8
++ #define   EN7581_DOUT_TADC_MASK			GENMASK(15, 0)
++ 
++-#define AN7583_MUX_SENSOR			0x2a0
+++#define AN7583_MUX_TADC				0x2a0
++ #define   AN7583_LOAD_ADJ			GENMASK(3, 2)
++-#define AN7583_MUX_TADC				0x2e4
++-#define   AN7583_MUX_TADC_MASK			GENMASK(3, 1)
+++#define AN7583_MUX_SENSOR			0x2e4
+++#define   AN7583_MUX_SENSOR_MASK		GENMASK(3, 1)
++ #define AN7583_DOUT_TADC			0x2f0
++ 
++ /* PTP_THERMAL regs */
++@@ -638,8 +638,8 @@ static const struct thermal_zone_device_
++ 
++ static const struct reg_field an7583_chip_scu_fields[AIROHA_THERMAL_FIELD_MAX] = {
++ 	[AIROHA_THERMAL_DOUT_TADC] = REG_FIELD(AN7583_DOUT_TADC, 0, 31),
++-	[AIROHA_THERMAL_MUX_TADC] = REG_FIELD(AN7583_MUX_TADC, 1, 3),
++-	[AIROHA_THERMAL_MUX_SENSOR] = REG_FIELD(AN7583_MUX_SENSOR, 2, 3),
+++	[AIROHA_THERMAL_MUX_TADC] = REG_FIELD(AN7583_MUX_TADC, 2, 3),
+++	[AIROHA_THERMAL_MUX_SENSOR] = REG_FIELD(AN7583_MUX_SENSOR, 1, 3),
++ };
++ 
++ static int an7583_thermal_probe(struct platform_device *pdev,
+diff --git a/target/linux/airoha/patches-6.18/262-02-v7.4-thermal-drivers-airoha-Serialise-access-to-the-share.patch b/target/linux/airoha/patches-6.18/262-02-v7.4-thermal-drivers-airoha-Serialise-access-to-the-share.patch
+new file mode 100644
+index 0000000..f77750a
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/262-02-v7.4-thermal-drivers-airoha-Serialise-access-to-the-share.patch
+@@ -0,0 +1,185 @@
++From b1bf55053abed0d72738bcc12297bfa09f45eeb4 Mon Sep 17 00:00:00 2001
++From: Vitaliy Sochnev <sochnev.v.74@gmail.com>
++Date: Tue, 29 Sep 2026 19:52:07 +0300
++Subject: [PATCH 2/4] thermal/drivers/airoha: Serialise access to the shared
++ ADC
++
++A read selects the sensor and walks three diodes with a 10 ms settle on
++each. The zone lock serialises reads of one zone. With a zone per AN7583
++sensor, added later in this series, reads of different zones interleave
++and convert samples taken at another mux position.
++
++Mux writes are dropped silently unless PLLRG_PROTECT is lifted, and its
++save and restore do not nest. The cached TADC value also skips a write
++after another reader has moved the mux.
++
++With the AN7583 sensors read as parallel zones during CPU frequency
++changes, a zone crossed its critical trip on a chip at 55 C and the
++board shut down.
++
++Serialise the sequence, drop the cache, check the selection after
++writing and after sampling, and return -EAGAIN if it does not hold.
++
++Signed-off-by: Vitaliy Sochnev <sochnev.v.74@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260929165209.69669-3-sochnev.v.74@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 85 +++++++++++++++++++++++++-------
++ 1 file changed, 68 insertions(+), 17 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -5,6 +5,7 @@
++ #include <linux/delay.h>
++ #include <linux/interrupt.h>
++ #include <linux/mfd/syscon.h>
+++#include <linux/mutex.h>
++ #include <linux/of.h>
++ #include <linux/of_address.h>
++ #include <linux/platform_device.h>
++@@ -191,6 +192,7 @@
++ #define AN7583_NUM_SENSOR			3
++ 
++ #define AIROHA_THERMAL_NO_MUX_SENSOR		-1
+++#define AIROHA_THERMAL_MUX_TRIES		3
++ 
++ /* Convert temp to raw value as read from ADC	((((temp / 100) - init) * slope) / 1000) + offset */
++ #define TEMP_TO_RAW(priv, temp)			((((((temp) / 100) - (priv)->init_temp) * \
++@@ -250,7 +252,8 @@ struct airoha_thermal_priv {
++ 	struct resource scu_adc_res;
++ 
++ 	u32 pllrg_protect;
++-	int current_adc;
+++	/* Serialises mux selection and ADC sampling */
+++	struct mutex lock;
++ 
++ 	struct thermal_zone_device *tz;
++ 	int init_temp;
++@@ -294,9 +297,26 @@ static int airoha_get_thermal_ADC(struct
++ 	return val;
++ }
++ 
+++static bool airoha_thermal_mux_holds(struct airoha_thermal_priv *priv,
+++				     int tdac_idx, int sensor_idx)
+++{
+++	unsigned int val;
+++
+++	if (regmap_field_read(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC], &val) ||
+++	    val != tdac_idx)
+++		return false;
+++
+++	if (sensor_idx == AIROHA_THERMAL_NO_MUX_SENSOR)
+++		return true;
+++
+++	return !regmap_field_read(priv->chip_scu_fields[AIROHA_THERMAL_MUX_SENSOR], &val) &&
+++	       val == sensor_idx;
+++}
+++
++ static void airoha_set_thermal_mux(struct airoha_thermal_priv *priv,
++ 				   int tdac_idx, int sensor_idx)
++ {
+++	int tries = AIROHA_THERMAL_MUX_TRIES;
++ 	u32 pllrg;
++ 
++ 	/* Save PLLRG current value */
++@@ -307,19 +327,17 @@ static void airoha_set_thermal_mux(struc
++ 		     priv->pllrg_protect);
++ 
++ 	/*
++-	 * Configure Thermal Sensor mux to sensor_idx.
+++	 * Configure Thermal Sensor mux to sensor_idx and Thermal ADC mux to
+++	 * tdac_idx. Writes can be dropped silently, so read them back.
++ 	 * (if not supported, sensor_idx is AIROHA_THERMAL_NO_MUX_SENSOR)
++ 	 */
++-	if (sensor_idx != AIROHA_THERMAL_NO_MUX_SENSOR)
++-		regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_SENSOR],
++-				   sensor_idx);
++-
++-	/* Configure Thermal ADC mux to tdac_idx */
++-	if (priv->current_adc != tdac_idx) {
+++	do {
+++		if (sensor_idx != AIROHA_THERMAL_NO_MUX_SENSOR)
+++			regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_SENSOR],
+++					   sensor_idx);
++ 		regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
++ 				   tdac_idx);
++-		priv->current_adc = tdac_idx;
++-	}
+++	} while (!airoha_thermal_mux_holds(priv, tdac_idx, sensor_idx) && --tries);
++ 
++ 	/* Restore PLLRG value on exit */
++ 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, pllrg);
++@@ -598,12 +616,40 @@ static int en7581_thermal_post_probe(str
++ 	return 0;
++ }
++ 
+++static int an7583_thermal_read_diode(struct airoha_thermal_priv *priv,
+++				     int diode, int sensor_idx, int *val)
+++{
+++	airoha_set_thermal_mux(priv, diode, sensor_idx);
+++	*val = airoha_get_thermal_ADC(priv);
+++
+++	return airoha_thermal_mux_holds(priv, diode, sensor_idx) ? 0 : -EAGAIN;
+++}
+++
+++static int an7583_thermal_read_diodes(struct airoha_thermal_priv *priv,
+++				      int sensor_idx, int *zero, int *d0,
+++				      int *d1)
+++{
+++	int ret;
+++
+++	ret = an7583_thermal_read_diode(priv, AN7583_ZERO_TADC, sensor_idx, zero);
+++	if (ret)
+++		return ret;
+++
+++	ret = an7583_thermal_read_diode(priv, AN7583_D0_TADC, sensor_idx, d0);
+++	if (ret)
+++		return ret;
+++
+++	return an7583_thermal_read_diode(priv, AN7583_D1_TADC, sensor_idx, d1);
+++}
+++
++ static int an7583_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
++ {
++ 	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
++ 	int sensor_idx;
++ 	int delta_diode, delta_gain;
++ 	int coeff, slope, offset;
+++	int tries = AIROHA_THERMAL_MUX_TRIES;
+++	int ret;
++ 
++ 	int diode_zero, diode_d0, diode_d1;
++ 
++@@ -614,12 +660,14 @@ static int an7583_thermal_get_temp(struc
++ 	slope = an7583_thermal_slope[sensor_idx];
++ 	offset = an7583_thermal_offset[sensor_idx];
++ 
++-	airoha_set_thermal_mux(priv, AN7583_ZERO_TADC, sensor_idx);
++-	diode_zero = airoha_get_thermal_ADC(priv);
++-	airoha_set_thermal_mux(priv, AN7583_D0_TADC, sensor_idx);
++-	diode_d0 = airoha_get_thermal_ADC(priv);
++-	airoha_set_thermal_mux(priv, AN7583_D1_TADC, sensor_idx);
++-	diode_d1 = airoha_get_thermal_ADC(priv);
+++	mutex_lock(&priv->lock);
+++	do {
+++		ret = an7583_thermal_read_diodes(priv, sensor_idx, &diode_zero,
+++						 &diode_d0, &diode_d1);
+++	} while (ret == -EAGAIN && --tries);
+++	mutex_unlock(&priv->lock);
+++	if (ret)
+++		return ret;
++ 
++ 	delta_diode = diode_d1 - diode_d0;
++ 	delta_gain = (delta_diode * coeff) / 100 + (diode_zero - diode_d1);
++@@ -680,7 +728,10 @@ static int airoha_thermal_probe(struct p
++ 		return -ENOMEM;
++ 
++ 	priv->pllrg_protect = soc_data->pllrg_protect;
++-	priv->current_adc = -1;
+++
+++	ret = devm_mutex_init(dev, &priv->lock);
+++	if (ret)
+++		return ret;
++ 
++ 	if (!soc_data->probe)
++ 		return -EINVAL;
+diff --git a/target/linux/airoha/patches-6.18/262-03-v7.4-thermal-drivers-airoha-Register-a-thermal-zone-per-A.patch b/target/linux/airoha/patches-6.18/262-03-v7.4-thermal-drivers-airoha-Register-a-thermal-zone-per-A.patch
+new file mode 100644
+index 0000000..ba35438
+--- /dev/null
++++ b/target/linux/airoha/patches-6.18/262-03-v7.4-thermal-drivers-airoha-Register-a-thermal-zone-per-A.patch
+@@ -0,0 +1,163 @@
++From 06a169d840a0d6ce03c230b115cef7d7cebcc2d4 Mon Sep 17 00:00:00 2001
++From: Vitaliy Sochnev <sochnev.v.74@gmail.com>
++Date: Tue, 29 Sep 2026 19:52:09 +0300
++Subject: [PATCH 4/4] thermal/drivers/airoha: Register a thermal zone per
++ AN7583 sensor
++
++AN7583 has three temperature sensors and the driver has constants for
++all of them, but it registers one zone and reads only the bandgap sensor.
++
++Register a zone per sensor; the thermal sensor cell selects it. A device
++tree may describe fewer zones than sensors. EN7581 still registers one
++zone.
++
++Idle and with both cores loaded on a Nokia XG-040G-MF:
++
++  bandgap  56.9 C -> 59.3 C
++  GbE      58.7 C -> 61.5 C
++  CPU      57.0 C -> 61.1 C
++
++Signed-off-by: Vitaliy Sochnev <sochnev.v.74@gmail.com>
++Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
++Link: https://patch.msgid.link/20260929165209.69669-5-sochnev.v.74@gmail.com
++---
++ drivers/thermal/airoha_thermal.c | 64 +++++++++++++++++++++++++-------
++ 1 file changed, 51 insertions(+), 13 deletions(-)
++
++--- a/drivers/thermal/airoha_thermal.c
+++++ b/drivers/thermal/airoha_thermal.c
++@@ -245,6 +245,11 @@ enum airoha_thermal_chip_scu_field {
++ 	AIROHA_THERMAL_FIELD_MAX,
++ };
++ 
+++struct airoha_thermal_zone {
+++	struct airoha_thermal_priv *priv;
+++	int sensor;
+++};
+++
++ struct airoha_thermal_priv {
++ 	struct regmap *map;
++ 	struct regmap *chip_scu;
++@@ -263,6 +268,9 @@ struct airoha_thermal_priv {
++ 
++ struct airoha_thermal_soc_data {
++ 	u32 pllrg_protect;
+++	/* Sensor mux value per zone, NULL without a sensor mux */
+++	const int *sensors;
+++	int num_sensors;
++ 
++ 	const struct thermal_zone_device_ops *thdev_ops;
++ 	int (*probe)(struct platform_device *pdev,
++@@ -348,7 +356,8 @@ static void airoha_set_thermal_mux(struc
++ 
++ static int en7581_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
++ {
++-	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
+++	struct airoha_thermal_zone *zone = thermal_zone_device_priv(tz);
+++	struct airoha_thermal_priv *priv = zone->priv;
++ 	int min_value, max_value, avg_value, value;
++ 	int i;
++ 
++@@ -374,7 +383,8 @@ static int en7581_thermal_get_temp(struc
++ static int en7581_thermal_set_trips(struct thermal_zone_device *tz, int low,
++ 				    int high)
++ {
++-	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
+++	struct airoha_thermal_zone *zone = thermal_zone_device_priv(tz);
+++	struct airoha_thermal_priv *priv = zone->priv;
++ 	bool enable_monitor = false;
++ 
++ 	if (high != INT_MAX) {
++@@ -644,8 +654,9 @@ static int an7583_thermal_read_diodes(st
++ 
++ static int an7583_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
++ {
++-	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
++-	int sensor_idx;
+++	struct airoha_thermal_zone *zone = thermal_zone_device_priv(tz);
+++	struct airoha_thermal_priv *priv = zone->priv;
+++	int sensor_idx = zone->sensor;
++ 	int delta_diode, delta_gain;
++ 	int coeff, slope, offset;
++ 	int tries = AIROHA_THERMAL_MUX_TRIES;
++@@ -653,9 +664,6 @@ static int an7583_thermal_get_temp(struc
++ 
++ 	int diode_zero, diode_d0, diode_d1;
++ 
++-	/* Always read sensor AN7583_BGP_TEMP_SENSOR */
++-	sensor_idx = AN7583_BGP_TEMP_SENSOR;
++-
++ 	coeff = an7583_thermal_coeff[sensor_idx];
++ 	slope = an7583_thermal_slope[sensor_idx];
++ 	offset = an7583_thermal_offset[sensor_idx];
++@@ -719,7 +727,7 @@ static int airoha_thermal_probe(struct p
++ 	const struct airoha_thermal_soc_data *soc_data;
++ 	struct airoha_thermal_priv *priv;
++ 	struct device *dev = &pdev->dev;
++-	int ret;
+++	int ret, i;
++ 
++ 	soc_data = device_get_match_data(dev);
++ 
++@@ -741,11 +749,31 @@ static int airoha_thermal_probe(struct p
++ 		return ret;
++ 
++ 	/* register of thermal sensor and get info from DT */
++-	priv->tz = devm_thermal_of_zone_register(dev, 0, priv,
++-						 soc_data->thdev_ops);
++-	if (IS_ERR(priv->tz)) {
++-		dev_err(dev, "register thermal zone sensor failed\n");
++-		return PTR_ERR(priv->tz);
+++	for (i = 0; i < soc_data->num_sensors; i++) {
+++		struct airoha_thermal_zone *zone;
+++		struct thermal_zone_device *tz;
+++
+++		zone = devm_kzalloc(dev, sizeof(*zone), GFP_KERNEL);
+++		if (!zone)
+++			return -ENOMEM;
+++
+++		zone->priv = priv;
+++		zone->sensor = soc_data->sensors ? soc_data->sensors[i] :
+++						   AIROHA_THERMAL_NO_MUX_SENSOR;
+++
+++		tz = devm_thermal_of_zone_register(dev, i, zone,
+++						   soc_data->thdev_ops);
+++		if (IS_ERR(tz)) {
+++			/* A DT may describe fewer zones than sensors */
+++			if (i && PTR_ERR(tz) == -ENODEV)
+++				continue;
+++
+++			dev_err(dev, "register thermal zone %d failed\n", i);
+++			return PTR_ERR(tz);
+++		}
+++
+++		if (!i)
+++			priv->tz = tz;
++ 	}
++ 
++ 	platform_set_drvdata(pdev, priv);
++@@ -753,7 +781,15 @@ static int airoha_thermal_probe(struct p
++ 	return soc_data->post_probe ? soc_data->post_probe(pdev) : 0;
++ }
++ 
+++/* The bandgap sensor stays zone 0 */
+++static const int an7583_zone_sensors[AN7583_NUM_SENSOR] = {
+++	AN7583_BGP_TEMP_SENSOR,
+++	AN7583_GBE_TEMP_SENSOR,
+++	AN7583_CPU_TEMP_SENSOR,
+++};
+++
++ static const struct airoha_thermal_soc_data en7581_data = {
+++	.num_sensors = 1,
++ 	.pllrg_protect = EN7581_SCU_THERMAL_PROTECT_KEY,
++ 	.thdev_ops = &en7581_thdev_ops,
++ 	.probe = &en7581_thermal_probe,
++@@ -761,6 +797,8 @@ static const struct airoha_thermal_soc_d
++ };
++ 
++ static const struct airoha_thermal_soc_data an7583_data = {
+++	.sensors = an7583_zone_sensors,
+++	.num_sensors = AN7583_NUM_SENSOR,
++ 	.pllrg_protect = AN7583_SCU_THERMAL_PROTECT_KEY,
++ 	.thdev_ops = &an7583_tz_ops,
++ 	.probe = &an7583_thermal_probe,
+diff --git a/target/linux/airoha/patches-6.18/402-01-thermal-airoha-convert-to-regmap-API.patch b/target/linux/airoha/patches-6.18/402-01-thermal-airoha-convert-to-regmap-API.patch
+deleted file mode 100644
+index 34c39e4..0000000
+--- a/target/linux/airoha/patches-6.18/402-01-thermal-airoha-convert-to-regmap-API.patch
++++ /dev/null
+@@ -1,194 +0,0 @@
+-From 7d55e75edc87022a4c1820588f70a80cebb13c5f Mon Sep 17 00:00:00 2001
+-From: Christian Marangi <ansuelsmth@gmail.com>
+-Date: Fri, 23 May 2025 19:34:54 +0200
+-Subject: [PATCH 1/5] thermal: airoha: convert to regmap API
+-
+-In preparation for support of Airoha AN7583, convert the driver to
+-regmap API. This is needed as Airoha AN7583 will be based on syscon
+-regmap.
+-
+-Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+----
+- drivers/thermal/airoha_thermal.c | 72 +++++++++++++++++++-------------
+- 1 file changed, 42 insertions(+), 30 deletions(-)
+-
+---- a/drivers/thermal/airoha_thermal.c
+-+++ b/drivers/thermal/airoha_thermal.c
+-@@ -194,7 +194,7 @@
+- #define AIROHA_MAX_SAMPLES			6
+- 
+- struct airoha_thermal_priv {
+--	void __iomem *base;
+-+	struct regmap *map;
+- 	struct regmap *chip_scu;
+- 	struct resource scu_adc_res;
+- 
+-@@ -265,8 +265,8 @@ static int airoha_thermal_set_trips(stru
+- 			       RAW_TO_TEMP(priv, FIELD_MAX(EN7581_DOUT_TADC_MASK)));
+- 
+- 		/* We offset the high temp of 1°C to trigger correct event */
+--		writel(TEMP_TO_RAW(priv, high) >> 4,
+--		       priv->base + EN7581_TEMPOFFSETH);
+-+		regmap_write(priv->map, EN7581_TEMPOFFSETH,
+-+			     TEMP_TO_RAW(priv, high) >> 4);
+- 
+- 		enable_monitor = true;
+- 	}
+-@@ -277,15 +277,15 @@ static int airoha_thermal_set_trips(stru
+- 			      RAW_TO_TEMP(priv, FIELD_MAX(EN7581_DOUT_TADC_MASK)));
+- 
+- 		/* We offset the low temp of 1°C to trigger correct event */
+--		writel(TEMP_TO_RAW(priv, low) >> 4,
+--		       priv->base + EN7581_TEMPOFFSETL);
+-+		regmap_write(priv->map, EN7581_TEMPOFFSETL,
+-+			     TEMP_TO_RAW(priv, low) >> 4);
+- 
+- 		enable_monitor = true;
+- 	}
+- 
+- 	/* Enable sensor 0 monitor after trip are set */
+- 	if (enable_monitor)
+--		writel(EN7581_SENSE0_EN, priv->base + EN7581_TEMPMONCTL0);
+-+		regmap_write(priv->map, EN7581_TEMPMONCTL0, EN7581_SENSE0_EN);
+- 
+- 	return 0;
+- }
+-@@ -302,7 +302,7 @@ static irqreturn_t airoha_thermal_irq(in
+- 	bool update = false;
+- 	u32 status;
+- 
+--	status = readl(priv->base + EN7581_TEMPMONINTSTS);
+-+	regmap_read(priv->map, EN7581_TEMPMONINTSTS, &status);
+- 	switch (status & (EN7581_HOFSINTSTS0 | EN7581_LOFSINTSTS0)) {
+- 	case EN7581_HOFSINTSTS0:
+- 		event = THERMAL_TRIP_VIOLATED;
+-@@ -318,7 +318,7 @@ static irqreturn_t airoha_thermal_irq(in
+- 	}
+- 
+- 	/* Reset Interrupt */
+--	writel(status, priv->base + EN7581_TEMPMONINTSTS);
+-+	regmap_write(priv->map, EN7581_TEMPMONINTSTS, status);
+- 
+- 	if (update)
+- 		thermal_zone_device_update(priv->tz, event);
+-@@ -336,11 +336,11 @@ static void airoha_thermal_setup_adc_val
+- 	/* sleep 10 ms for ADC to enable */
+- 	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
+- 
+--	efuse_calib_info = readl(priv->base + EN7581_EFUSE_TEMP_OFFSET_REG);
+-+	regmap_read(priv->map, EN7581_EFUSE_TEMP_OFFSET_REG, &efuse_calib_info);
+- 	if (efuse_calib_info) {
+- 		priv->default_offset = FIELD_GET(EN7581_EFUSE_TEMP_OFFSET, efuse_calib_info);
+- 		/* Different slope are applied if the sensor is used for CPU or for package */
+--		cpu_sensor = readl(priv->base + EN7581_EFUSE_TEMP_CPU_SENSOR_REG);
+-+		regmap_read(priv->map, EN7581_EFUSE_TEMP_CPU_SENSOR_REG, &cpu_sensor);
+- 		if (cpu_sensor) {
+- 			priv->default_slope = EN7581_SLOPE_X100_DIO_DEFAULT;
+- 			priv->init_temp = EN7581_INIT_TEMP_FTK_X10;
+-@@ -359,8 +359,8 @@ static void airoha_thermal_setup_adc_val
+- static void airoha_thermal_setup_monitor(struct airoha_thermal_priv *priv)
+- {
+- 	/* Set measure mode */
+--	writel(FIELD_PREP(EN7581_MSRCTL0, EN7581_MSRCTL_6SAMPLE_MAX_MIX_AVG4),
+--	       priv->base + EN7581_TEMPMSRCTL0);
+-+	regmap_write(priv->map, EN7581_TEMPMSRCTL0,
+-+		     FIELD_PREP(EN7581_MSRCTL0, EN7581_MSRCTL_6SAMPLE_MAX_MIX_AVG4));
+- 
+- 	/*
+- 	 * Configure ADC valid reading addr
+-@@ -375,15 +375,15 @@ static void airoha_thermal_setup_monitor
+- 	 * We set valid instead of volt as we don't enable valid/volt
+- 	 * split reading and AHB read valid addr in such case.
+- 	 */
+--	writel(priv->scu_adc_res.start + EN7581_DOUT_TADC,
+--	       priv->base + EN7581_TEMPADCVALIDADDR);
+-+	regmap_write(priv->map, EN7581_TEMPADCVALIDADDR,
+-+		     priv->scu_adc_res.start + EN7581_DOUT_TADC);
+- 
+- 	/*
+- 	 * Configure valid bit on a fake value of bit 16. The ADC outputs
+- 	 * max of 2 bytes for voltage.
+- 	 */
+--	writel(FIELD_PREP(EN7581_ADV_RD_VALID_POS, 16),
+--	       priv->base + EN7581_TEMPADCVALIDMASK);
+-+	regmap_write(priv->map, EN7581_TEMPADCVALIDMASK,
+-+		     FIELD_PREP(EN7581_ADV_RD_VALID_POS, 16));
+- 
+- 	/*
+- 	 * AHB supports max 12 bytes for ADC voltage. Shift the read
+-@@ -391,40 +391,52 @@ static void airoha_thermal_setup_monitor
+- 	 * in the order of half a °C and is acceptable in the context
+- 	 * of triggering interrupt in critical condition.
+- 	 */
+--	writel(FIELD_PREP(EN7581_ADC_VOLTAGE_SHIFT, 4),
+--	       priv->base + EN7581_TEMPADCVOLTAGESHIFT);
+-+	regmap_write(priv->map, EN7581_TEMPADCVOLTAGESHIFT,
+-+		     FIELD_PREP(EN7581_ADC_VOLTAGE_SHIFT, 4));
+- 
+- 	/* BUS clock is 300MHz counting unit is 3 * 68.64 * 256 = 52.715us */
+--	writel(FIELD_PREP(EN7581_PERIOD_UNIT, 3),
+--	       priv->base + EN7581_TEMPMONCTL1);
+-+	regmap_write(priv->map, EN7581_TEMPMONCTL1,
+-+		     FIELD_PREP(EN7581_PERIOD_UNIT, 3));
+- 
+- 	/*
+- 	 * filt interval is 1 * 52.715us = 52.715us,
+- 	 * sen interval is 379 * 52.715us = 19.97ms
+- 	 */
+--	writel(FIELD_PREP(EN7581_FILT_INTERVAL, 1) |
+--	       FIELD_PREP(EN7581_SEN_INTERVAL, 379),
+--	       priv->base + EN7581_TEMPMONCTL2);
+-+	regmap_write(priv->map, EN7581_TEMPMONCTL2,
+-+		     FIELD_PREP(EN7581_FILT_INTERVAL, 1) |
+-+		     FIELD_PREP(EN7581_SEN_INTERVAL, 379));
+- 
+- 	/* AHB poll is set to 146 * 68.64 = 10.02us */
+--	writel(FIELD_PREP(EN7581_ADC_POLL_INTVL, 146),
+--	       priv->base + EN7581_TEMPAHBPOLL);
+-+	regmap_write(priv->map, EN7581_TEMPAHBPOLL,
+-+		     FIELD_PREP(EN7581_ADC_POLL_INTVL, 146));
+- }
+- 
+-+static const struct regmap_config airoha_thermal_regmap_config = {
+-+	.reg_bits		= 32,
+-+	.reg_stride		= 4,
+-+	.val_bits		= 32,
+-+};
+-+
+- static int airoha_thermal_probe(struct platform_device *pdev)
+- {
+- 	struct airoha_thermal_priv *priv;
+- 	struct device_node *chip_scu_np;
+- 	struct device *dev = &pdev->dev;
+-+	void __iomem *base;
+- 	int irq, ret;
+- 
+- 	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
+- 	if (!priv)
+- 		return -ENOMEM;
+- 
+--	priv->base = devm_platform_ioremap_resource(pdev, 0);
+--	if (IS_ERR(priv->base))
+--		return PTR_ERR(priv->base);
+-+	base = devm_platform_ioremap_resource(pdev, 0);
+-+	if (IS_ERR(base))
+-+		return PTR_ERR(base);
+-+
+-+	priv->map = devm_regmap_init_mmio(dev, base,
+-+					  &airoha_thermal_regmap_config);
+-+	if (IS_ERR(priv->map))
+-+		return PTR_ERR(priv->map);
+- 
+- 	chip_scu_np = of_parse_phandle(dev->of_node, "airoha,chip-scu", 0);
+- 	if (!chip_scu_np)
+-@@ -462,8 +474,8 @@ static int airoha_thermal_probe(struct p
+- 	platform_set_drvdata(pdev, priv);
+- 
+- 	/* Enable LOW and HIGH interrupt */
+--	writel(EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0,
+--	       priv->base + EN7581_TEMPMONINT);
+-+	regmap_write(priv->map, EN7581_TEMPMONINT,
+-+		     EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0);
+- 
+- 	return 0;
+- }
+diff --git a/target/linux/airoha/patches-6.18/402-02-thermal-drivers-airoha-Generalize-probe-function.patch b/target/linux/airoha/patches-6.18/402-02-thermal-drivers-airoha-Generalize-probe-function.patch
+deleted file mode 100644
+index b306b23..0000000
+--- a/target/linux/airoha/patches-6.18/402-02-thermal-drivers-airoha-Generalize-probe-function.patch
++++ /dev/null
+@@ -1,226 +0,0 @@
+-From 6c0f01b16687dc582f0470a5d5b20084fb3a290f Mon Sep 17 00:00:00 2001
+-From: Christian Marangi <ansuelsmth@gmail.com>
+-Date: Fri, 23 May 2025 19:48:32 +0200
+-Subject: [PATCH 2/5] thermal/drivers: airoha: Generalize probe function
+-
+-In preparation for support of Airoha AN7583, generalize the probe
+-function to address for the 2 SoC differece.
+-
+-Implement a match_data struct where it's possible to define a more
+-specific probe and post_probe function and specific thermal ops and
+-pllrg protect value.
+-
+-Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+----
+- drivers/thermal/airoha_thermal.c | 102 +++++++++++++++++++++++--------
+- 1 file changed, 75 insertions(+), 27 deletions(-)
+-
+---- a/drivers/thermal/airoha_thermal.c
+-+++ b/drivers/thermal/airoha_thermal.c
+-@@ -198,12 +198,23 @@ struct airoha_thermal_priv {
+- 	struct regmap *chip_scu;
+- 	struct resource scu_adc_res;
+- 
+-+	u32 pllrg_protect;
+-+
+- 	struct thermal_zone_device *tz;
+- 	int init_temp;
+- 	int default_slope;
+- 	int default_offset;
+- };
+- 
+-+struct airoha_thermal_soc_data {
+-+	u32 pllrg_protect;
+-+
+-+	const struct thermal_zone_device_ops *thdev_ops;
+-+	int (*probe)(struct platform_device *pdev,
+-+		     struct airoha_thermal_priv *priv);
+-+	int (*post_probe)(struct platform_device *pdev);
+-+};
+-+
+- static int airoha_get_thermal_ADC(struct airoha_thermal_priv *priv)
+- {
+- 	u32 val;
+-@@ -220,7 +231,8 @@ static void airoha_init_thermal_ADC_mode
+- 	regmap_read(priv->chip_scu, EN7581_PLLRG_PROTECT, &pllrg);
+- 
+- 	/* Give access to thermal regs */
+--	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, EN7581_SCU_THERMAL_PROTECT_KEY);
+-+	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT,
+-+		     priv->pllrg_protect);
+- 	adc_mux = FIELD_PREP(EN7581_MUX_TADC, EN7581_SCU_THERMAL_MUX_DIODE1);
+- 	regmap_write(priv->chip_scu, EN7581_PWD_TADC, adc_mux);
+- 
+-@@ -228,7 +240,7 @@ static void airoha_init_thermal_ADC_mode
+- 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, pllrg);
+- }
+- 
+--static int airoha_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
+-+static int en7581_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
+- {
+- 	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
+- 	int min_value, max_value, avg_value, value;
+-@@ -253,7 +265,7 @@ static int airoha_thermal_get_temp(struc
+- 	return 0;
+- }
+- 
+--static int airoha_thermal_set_trips(struct thermal_zone_device *tz, int low,
+-+static int en7581_thermal_set_trips(struct thermal_zone_device *tz, int low,
+- 				    int high)
+- {
+- 	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
+-@@ -290,12 +302,12 @@ static int airoha_thermal_set_trips(stru
+- 	return 0;
+- }
+- 
+--static const struct thermal_zone_device_ops thdev_ops = {
+--	.get_temp = airoha_thermal_get_temp,
+--	.set_trips = airoha_thermal_set_trips,
+-+static const struct thermal_zone_device_ops en7581_thdev_ops = {
+-+	.get_temp = en7581_thermal_get_temp,
+-+	.set_trips = en7581_thermal_set_trips,
+- };
+- 
+--static irqreturn_t airoha_thermal_irq(int irq, void *data)
+-+static irqreturn_t en7581_thermal_irq(int irq, void *data)
+- {
+- 	struct airoha_thermal_priv *priv = data;
+- 	enum thermal_notify_event event;
+-@@ -326,7 +338,7 @@ static irqreturn_t airoha_thermal_irq(in
+- 	return IRQ_HANDLED;
+- }
+- 
+--static void airoha_thermal_setup_adc_val(struct device *dev,
+-+static void en7581_thermal_setup_adc_val(struct device *dev,
+- 					 struct airoha_thermal_priv *priv)
+- {
+- 	u32 efuse_calib_info, cpu_sensor;
+-@@ -356,7 +368,7 @@ static void airoha_thermal_setup_adc_val
+- 	}
+- }
+- 
+--static void airoha_thermal_setup_monitor(struct airoha_thermal_priv *priv)
+-+static void en7581_thermal_setup_monitor(struct airoha_thermal_priv *priv)
+- {
+- 	/* Set measure mode */
+- 	regmap_write(priv->map, EN7581_TEMPMSRCTL0,
+-@@ -411,30 +423,26 @@ static void airoha_thermal_setup_monitor
+- 		     FIELD_PREP(EN7581_ADC_POLL_INTVL, 146));
+- }
+- 
+--static const struct regmap_config airoha_thermal_regmap_config = {
+-+static const struct regmap_config en7581_thermal_regmap_config = {
+- 	.reg_bits		= 32,
+- 	.reg_stride		= 4,
+- 	.val_bits		= 32,
+- };
+- 
+--static int airoha_thermal_probe(struct platform_device *pdev)
+-+static int en7581_thermal_probe(struct platform_device *pdev,
+-+				struct airoha_thermal_priv *priv)
+- {
+--	struct airoha_thermal_priv *priv;
+- 	struct device_node *chip_scu_np;
+- 	struct device *dev = &pdev->dev;
+- 	void __iomem *base;
+- 	int irq, ret;
+- 
+--	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
+--	if (!priv)
+--		return -ENOMEM;
+--
+- 	base = devm_platform_ioremap_resource(pdev, 0);
+- 	if (IS_ERR(base))
+- 		return PTR_ERR(base);
+- 
+- 	priv->map = devm_regmap_init_mmio(dev, base,
+--					  &airoha_thermal_regmap_config);
+-+					  &en7581_thermal_regmap_config);
+- 	if (IS_ERR(priv->map))
+- 		return PTR_ERR(priv->map);
+- 
+-@@ -454,18 +462,55 @@ static int airoha_thermal_probe(struct p
+- 		return irq;
+- 
+- 	ret = devm_request_threaded_irq(&pdev->dev, irq, NULL,
+--					airoha_thermal_irq, IRQF_ONESHOT,
+-+					en7581_thermal_irq, IRQF_ONESHOT,
+- 					pdev->name, priv);
+- 	if (ret) {
+- 		dev_err(dev, "Can't get interrupt working.\n");
+- 		return ret;
+- 	}
+- 
+--	airoha_thermal_setup_monitor(priv);
+--	airoha_thermal_setup_adc_val(dev, priv);
+-+	en7581_thermal_setup_monitor(priv);
+-+	en7581_thermal_setup_adc_val(dev, priv);
+-+
+-+	return 0;
+-+}
+-+
+-+static int en7581_thermal_post_probe(struct platform_device *pdev)
+-+{
+-+	struct airoha_thermal_priv *priv = platform_get_drvdata(pdev);
+-+
+-+	/* Enable LOW and HIGH interrupt (if supported) */
+-+	regmap_write(priv->map, EN7581_TEMPMONINT,
+-+		     EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0);
+-+
+-+	return 0;
+-+}
+-+
+-+static int airoha_thermal_probe(struct platform_device *pdev)
+-+{
+-+	const struct airoha_thermal_soc_data *soc_data;
+-+	struct airoha_thermal_priv *priv;
+-+	struct device *dev = &pdev->dev;
+-+	int ret;
+-+
+-+	soc_data = device_get_match_data(dev);
+-+
+-+	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
+-+	if (!priv)
+-+		return -ENOMEM;
+-+
+-+	priv->pllrg_protect = soc_data->pllrg_protect;
+-+
+-+	if (!soc_data->probe)
+-+		return -EINVAL;
+-+
+-+	ret = soc_data->probe(pdev, priv);
+-+	if (ret)
+-+		return ret;
+- 
+- 	/* register of thermal sensor and get info from DT */
+--	priv->tz = devm_thermal_of_zone_register(dev, 0, priv, &thdev_ops);
+-+	priv->tz = devm_thermal_of_zone_register(dev, 0, priv,
+-+						 soc_data->thdev_ops);
+- 	if (IS_ERR(priv->tz)) {
+- 		dev_err(dev, "register thermal zone sensor failed\n");
+- 		return PTR_ERR(priv->tz);
+-@@ -473,15 +518,18 @@ static int airoha_thermal_probe(struct p
+- 
+- 	platform_set_drvdata(pdev, priv);
+- 
+--	/* Enable LOW and HIGH interrupt */
+--	regmap_write(priv->map, EN7581_TEMPMONINT,
+--		     EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0);
+--
+--	return 0;
+-+	return soc_data->post_probe ? soc_data->post_probe(pdev) : 0;
+- }
+- 
+-+static const struct airoha_thermal_soc_data en7581_data = {
+-+	.pllrg_protect = EN7581_SCU_THERMAL_PROTECT_KEY,
+-+	.thdev_ops = &en7581_thdev_ops,
+-+	.probe = &en7581_thermal_probe,
+-+	.post_probe = &en7581_thermal_post_probe,
+-+};
+-+
+- static const struct of_device_id airoha_thermal_match[] = {
+--	{ .compatible = "airoha,en7581-thermal" },
+-+	{ .compatible = "airoha,en7581-thermal", .data = &en7581_data },
+- 	{},
+- };
+- MODULE_DEVICE_TABLE(of, airoha_thermal_match);
+diff --git a/target/linux/airoha/patches-6.18/402-03-thermal-drivers-airoha-generalize-get_thermal_ADC-an.patch b/target/linux/airoha/patches-6.18/402-03-thermal-drivers-airoha-generalize-get_thermal_ADC-an.patch
+deleted file mode 100644
+index 5f6ae2c..0000000
+--- a/target/linux/airoha/patches-6.18/402-03-thermal-drivers-airoha-generalize-get_thermal_ADC-an.patch
++++ /dev/null
+@@ -1,129 +0,0 @@
+-From 1e623852d07759c3c076505193bd7f0bd3486774 Mon Sep 17 00:00:00 2001
+-From: Christian Marangi <ansuelsmth@gmail.com>
+-Date: Fri, 23 May 2025 19:54:53 +0200
+-Subject: [PATCH 3/5] thermal/drivers: airoha: generalize get_thermal_ADC and
+- set_mux function
+-
+-In preparation for support of Airoha AN7583, generalize
+-get_thermal_ADC() and set_thermal_mux() with the use of reg_field API.
+-
+-This is to account the same logic between the current supported SoC and
+-the new one but with different register address.
+-
+-While at it also further improve some comments and move sleep inside the
+-set_thermal_mux function.
+-
+-Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+----
+- drivers/thermal/airoha_thermal.c | 54 +++++++++++++++++++++++++-------
+- 1 file changed, 42 insertions(+), 12 deletions(-)
+-
+---- a/drivers/thermal/airoha_thermal.c
+-+++ b/drivers/thermal/airoha_thermal.c
+-@@ -193,9 +193,18 @@
+- 
+- #define AIROHA_MAX_SAMPLES			6
+- 
+-+enum airoha_thermal_chip_scu_field {
+-+	AIROHA_THERMAL_DOUT_TADC,
+-+	AIROHA_THERMAL_MUX_TADC,
+-+
+-+	/* keep last */
+-+	AIROHA_THERMAL_FIELD_MAX,
+-+};
+-+
+- struct airoha_thermal_priv {
+- 	struct regmap *map;
+- 	struct regmap *chip_scu;
+-+	struct regmap_field *chip_scu_fields[AIROHA_THERMAL_FIELD_MAX];
+- 	struct resource scu_adc_res;
+- 
+- 	u32 pllrg_protect;
+-@@ -219,22 +228,29 @@ static int airoha_get_thermal_ADC(struct
+- {
+- 	u32 val;
+- 
+--	regmap_read(priv->chip_scu, EN7581_DOUT_TADC, &val);
+--	return FIELD_GET(EN7581_DOUT_TADC_MASK, val);
+-+	regmap_field_read(priv->chip_scu_fields[AIROHA_THERMAL_DOUT_TADC],
+-+			  &val);
+-+	return val;
+- }
+- 
+--static void airoha_init_thermal_ADC_mode(struct airoha_thermal_priv *priv)
+-+static void airoha_set_thermal_mux(struct airoha_thermal_priv *priv,
+-+				   int tdac_idx)
+- {
+--	u32 adc_mux, pllrg;
+-+	u32 pllrg;
+- 
+- 	/* Save PLLRG current value */
+- 	regmap_read(priv->chip_scu, EN7581_PLLRG_PROTECT, &pllrg);
+- 
+--	/* Give access to thermal regs */
+-+	/* Give access to Thermal regs */
+- 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT,
+- 		     priv->pllrg_protect);
+--	adc_mux = FIELD_PREP(EN7581_MUX_TADC, EN7581_SCU_THERMAL_MUX_DIODE1);
+--	regmap_write(priv->chip_scu, EN7581_PWD_TADC, adc_mux);
+-+
+-+	/* Configure Thermal ADC mux to tdac_idx */
+-+	regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
+-+			   tdac_idx);
+-+
+-+	/* Sleep 10 ms for Thermal ADC to enable */
+-+	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
+- 
+- 	/* Restore PLLRG value on exit */
+- 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT, pllrg);
+-@@ -343,10 +359,8 @@ static void en7581_thermal_setup_adc_val
+- {
+- 	u32 efuse_calib_info, cpu_sensor;
+- 
+--	/* Setup thermal sensor to ADC mode and setup the mux to DIODE1 */
+--	airoha_init_thermal_ADC_mode(priv);
+--	/* sleep 10 ms for ADC to enable */
+--	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
+-+	/* Setup Thermal Sensor to ADC mode and setup the mux to DIODE1 */
+-+	airoha_set_thermal_mux(priv, EN7581_SCU_THERMAL_MUX_DIODE1);
+- 
+- 	regmap_read(priv->map, EN7581_EFUSE_TEMP_OFFSET_REG, &efuse_calib_info);
+- 	if (efuse_calib_info) {
+-@@ -429,13 +443,18 @@ static const struct regmap_config en7581
+- 	.val_bits		= 32,
+- };
+- 
+-+static const struct reg_field en7581_chip_scu_fields[AIROHA_THERMAL_FIELD_MAX] = {
+-+	[AIROHA_THERMAL_DOUT_TADC] = REG_FIELD(EN7581_DOUT_TADC, 0, 15),
+-+	[AIROHA_THERMAL_MUX_TADC] = REG_FIELD(EN7581_PWD_TADC, 1, 3),
+-+};
+-+
+- static int en7581_thermal_probe(struct platform_device *pdev,
+- 				struct airoha_thermal_priv *priv)
+- {
+- 	struct device_node *chip_scu_np;
+- 	struct device *dev = &pdev->dev;
+- 	void __iomem *base;
+--	int irq, ret;
+-+	int i, irq, ret;
+- 
+- 	base = devm_platform_ioremap_resource(pdev, 0);
+- 	if (IS_ERR(base))
+-@@ -454,6 +473,17 @@ static int en7581_thermal_probe(struct p
+- 	if (IS_ERR(priv->chip_scu))
+- 		return PTR_ERR(priv->chip_scu);
+- 
+-+	for (i = 0; i < AIROHA_THERMAL_FIELD_MAX; i++) {
+-+		struct regmap_field *field;
+-+
+-+		field = devm_regmap_field_alloc(dev, priv->chip_scu,
+-+						en7581_chip_scu_fields[i]);
+-+		if (IS_ERR(field))
+-+			return PTR_ERR(field);
+-+
+-+		priv->chip_scu_fields[i] = field;
+-+	}
+-+
+- 	of_address_to_resource(chip_scu_np, 0, &priv->scu_adc_res);
+- 	of_node_put(chip_scu_np);
+- 
+diff --git a/target/linux/airoha/patches-6.18/402-05-thermal-drivers-airoha-Add-support-for-AN7583.patch b/target/linux/airoha/patches-6.18/402-05-thermal-drivers-airoha-Add-support-for-AN7583.patch
+deleted file mode 100644
+index dd79122..0000000
+--- a/target/linux/airoha/patches-6.18/402-05-thermal-drivers-airoha-Add-support-for-AN7583.patch
++++ /dev/null
+@@ -1,277 +0,0 @@
+-From 5891a9e5fbdf9a305b5f81e2625455efb2a886f0 Mon Sep 17 00:00:00 2001
+-From: Christian Marangi <ansuelsmth@gmail.com>
+-Date: Fri, 23 May 2025 19:59:20 +0200
+-Subject: [PATCH 5/5] thermal/drivers: airoha: Add support for AN7583
+-
+-Add support for Airoha AN7583 Thermal driver. This apply similar logic
+-on how to read the temperature but totally drop support for the
+-PTP_THERMAL subsystem. PTP_THERMAL subsystem was a way to trigger trip
+-point from hardware by configuring how to read the temperature
+-internally.
+-
+-This subsystem has been totally removed from Airoha AN7583 permitting
+-only to read the temperature.
+-
+-The SoC support up to 3 sensor but the original driver always read the
+-BGA sensor hence it's currently implemented reading only this specific
+-sensor. Reference and values for the other 2 sensor are defined for
+-further implementation if confirmed working.
+-
+-set_thermal_mux() is extended to also address muxing the sensor as
+-AN7583 use a different way to read the temperature from 3 different
+-diode. The EN7581 code is updated to account for these changes.
+-
+-Signed-off-by: Christian Marangi <ansuelsmth@gmail.com>
+----
+- drivers/thermal/airoha_thermal.c | 158 ++++++++++++++++++++++++++++++-
+- 1 file changed, 154 insertions(+), 4 deletions(-)
+-
+---- a/drivers/thermal/airoha_thermal.c
+-+++ b/drivers/thermal/airoha_thermal.c
+-@@ -18,6 +18,12 @@
+- #define EN7581_DOUT_TADC			0x2f8
+- #define   EN7581_DOUT_TADC_MASK			GENMASK(15, 0)
+- 
+-+#define AN7583_MUX_SENSOR			0x2a0
+-+#define   AN7583_LOAD_ADJ			GENMASK(3, 2)
+-+#define AN7583_MUX_TADC				0x2e4
+-+#define   AN7583_MUX_TADC_MASK			GENMASK(3, 1)
+-+#define AN7583_DOUT_TADC			0x2f0
+-+
+- /* PTP_THERMAL regs */
+- #define EN7581_TEMPMONCTL0			0x800
+- #define   EN7581_SENSE3_EN			BIT(3)
+-@@ -181,6 +187,11 @@
+- #define EN7581_SCU_THERMAL_PROTECT_KEY		0x12
+- #define EN7581_SCU_THERMAL_MUX_DIODE1		0x7
+- 
+-+#define AN7583_SCU_THERMAL_PROTECT_KEY		0x80
+-+#define AN7583_NUM_SENSOR			3
+-+
+-+#define AIROHA_THERMAL_NO_MUX_SENSOR		-1
+-+
+- /* Convert temp to raw value as read from ADC	((((temp / 100) - init) * slope) / 1000) + offset */
+- #define TEMP_TO_RAW(priv, temp)			((((((temp) / 100) - (priv)->init_temp) * \
+- 						  (priv)->default_slope) / 1000) + \
+-@@ -193,8 +204,39 @@
+- 
+- #define AIROHA_MAX_SAMPLES			6
+- 
+-+/*
+-+ * AN7583 supports all these ADC mux but the original driver
+-+ * always checked temp with the AN7583_BGP_TEMP_SENSOR.
+-+ * Assume using the other sensor temperature is invalid and
+-+ * always read from AN7583_BGP_TEMP_SENSOR.
+-+ *
+-+ * On top of this it's defined that AN7583 supports 3
+-+ * sensor: AN7583_BGP_TEMP_SENSOR, AN7583_GBE_TEMP_SENSOR,
+-+ * AN7583_CPU_TEMP_SENSOR.
+-+ *
+-+ * Provide the ADC mux for reference.
+-+ */
+-+enum an7583_thermal_adc_mux {
+-+	AN7583_BGP_TEMP_SENSOR,
+-+	AN7583_PAD_AVS,
+-+	AN7583_CORE_POWER,
+-+	AN7583_AVSDAC_OUT,
+-+	AN7583_VCM,
+-+	AN7583_GBE_TEMP_SENSOR,
+-+	AN7583_CPU_TEMP_SENSOR,
+-+
+-+	AN7583_ADC_MUX_MAX,
+-+};
+-+
+-+enum an7583_thermal_diode_mux {
+-+	AN7583_D0_TADC,
+-+	AN7583_ZERO_TADC,
+-+	AN7583_D1_TADC,
+-+};
+-+
+- enum airoha_thermal_chip_scu_field {
+- 	AIROHA_THERMAL_DOUT_TADC,
+-+	AIROHA_THERMAL_MUX_SENSOR,
+- 	AIROHA_THERMAL_MUX_TADC,
+- 
+- 	/* keep last */
+-@@ -208,6 +250,7 @@ struct airoha_thermal_priv {
+- 	struct resource scu_adc_res;
+- 
+- 	u32 pllrg_protect;
+-+	int current_adc;
+- 
+- 	struct thermal_zone_device *tz;
+- 	int init_temp;
+-@@ -224,6 +267,24 @@ struct airoha_thermal_soc_data {
+- 	int (*post_probe)(struct platform_device *pdev);
+- };
+- 
+-+static const unsigned int an7583_thermal_coeff[AN7583_ADC_MUX_MAX] = {
+-+	[AN7583_BGP_TEMP_SENSOR] = 973,
+-+	[AN7583_GBE_TEMP_SENSOR] = 995,
+-+	[AN7583_CPU_TEMP_SENSOR] = 1035,
+-+};
+-+
+-+static const unsigned int an7583_thermal_slope[AN7583_ADC_MUX_MAX] = {
+-+	[AN7583_BGP_TEMP_SENSOR] = 7440,
+-+	[AN7583_GBE_TEMP_SENSOR] = 7620,
+-+	[AN7583_CPU_TEMP_SENSOR] = 8390,
+-+};
+-+
+-+static const unsigned int an7583_thermal_offset[AN7583_ADC_MUX_MAX] = {
+-+	[AN7583_BGP_TEMP_SENSOR] = 294,
+-+	[AN7583_GBE_TEMP_SENSOR] = 298,
+-+	[AN7583_CPU_TEMP_SENSOR] = 344,
+-+};
+-+
+- static int airoha_get_thermal_ADC(struct airoha_thermal_priv *priv)
+- {
+- 	u32 val;
+-@@ -234,7 +295,7 @@ static int airoha_get_thermal_ADC(struct
+- }
+- 
+- static void airoha_set_thermal_mux(struct airoha_thermal_priv *priv,
+--				   int tdac_idx)
+-+				   int tdac_idx, int sensor_idx)
+- {
+- 	u32 pllrg;
+- 
+-@@ -245,9 +306,20 @@ static void airoha_set_thermal_mux(struc
+- 	regmap_write(priv->chip_scu, EN7581_PLLRG_PROTECT,
+- 		     priv->pllrg_protect);
+- 
+-+	/*
+-+	 * Configure Thermal Sensor mux to sensor_idx.
+-+	 * (if not supported, sensor_idx is AIROHA_THERMAL_NO_MUX_SENSOR)
+-+	 */
+-+	if (sensor_idx != AIROHA_THERMAL_NO_MUX_SENSOR)
+-+		regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_SENSOR],
+-+				   sensor_idx);
+-+
+- 	/* Configure Thermal ADC mux to tdac_idx */
+--	regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
+--			   tdac_idx);
+-+	if (priv->current_adc != tdac_idx) {
+-+		regmap_field_write(priv->chip_scu_fields[AIROHA_THERMAL_MUX_TADC],
+-+				   tdac_idx);
+-+		priv->current_adc = tdac_idx;
+-+	}
+- 
+- 	/* Sleep 10 ms for Thermal ADC to enable */
+- 	usleep_range(10 * USEC_PER_MSEC, 11 * USEC_PER_MSEC);
+-@@ -360,7 +432,8 @@ static void en7581_thermal_setup_adc_val
+- 	u32 efuse_calib_info, cpu_sensor;
+- 
+- 	/* Setup Thermal Sensor to ADC mode and setup the mux to DIODE1 */
+--	airoha_set_thermal_mux(priv, EN7581_SCU_THERMAL_MUX_DIODE1);
+-+	airoha_set_thermal_mux(priv, EN7581_SCU_THERMAL_MUX_DIODE1,
+-+			       AIROHA_THERMAL_NO_MUX_SENSOR);
+- 
+- 	regmap_read(priv->map, EN7581_EFUSE_TEMP_OFFSET_REG, &efuse_calib_info);
+- 	if (efuse_calib_info) {
+-@@ -476,6 +549,10 @@ static int en7581_thermal_probe(struct p
+- 	for (i = 0; i < AIROHA_THERMAL_FIELD_MAX; i++) {
+- 		struct regmap_field *field;
+- 
+-+		/* Skip registering MUX_SENSOR field as not supported */
+-+		if (i == AIROHA_THERMAL_MUX_SENSOR)
+-+			continue;
+-+
+- 		field = devm_regmap_field_alloc(dev, priv->chip_scu,
+- 						en7581_chip_scu_fields[i]);
+- 		if (IS_ERR(field))
+-@@ -516,6 +593,71 @@ static int en7581_thermal_post_probe(str
+- 	return 0;
+- }
+- 
+-+static int an7583_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
+-+{
+-+	struct airoha_thermal_priv *priv = thermal_zone_device_priv(tz);
+-+	int sensor_idx;
+-+	int delta_diode, delta_gain;
+-+	int coeff, slope, offset;
+-+
+-+	int diode_zero, diode_d0, diode_d1;
+-+
+-+	/* Always read sensor AN7583_BGP_TEMP_SENSOR */
+-+	sensor_idx = AN7583_BGP_TEMP_SENSOR;
+-+
+-+	coeff = an7583_thermal_coeff[sensor_idx];
+-+	slope = an7583_thermal_slope[sensor_idx];
+-+	offset = an7583_thermal_offset[sensor_idx];
+-+
+-+	airoha_set_thermal_mux(priv, sensor_idx, AN7583_ZERO_TADC);
+-+	diode_zero = airoha_get_thermal_ADC(priv);
+-+	airoha_set_thermal_mux(priv, sensor_idx, AN7583_D0_TADC);
+-+	diode_d0 = airoha_get_thermal_ADC(priv);
+-+	airoha_set_thermal_mux(priv, sensor_idx, AN7583_D1_TADC);
+-+	diode_d1 = airoha_get_thermal_ADC(priv);
+-+
+-+	delta_diode = diode_d1 - diode_d0;
+-+	delta_gain = (delta_diode * coeff) / 100 + (diode_zero - diode_d1);
+-+	*temp = (slope * delta_diode * 10) / delta_gain - offset * 10;
+-+	*temp *= 100;
+-+
+-+	return 0;
+-+}
+-+
+-+static const struct thermal_zone_device_ops an7583_tz_ops = {
+-+	.get_temp = an7583_thermal_get_temp,
+-+};
+-+
+-+static const struct reg_field an7583_chip_scu_fields[AIROHA_THERMAL_FIELD_MAX] = {
+-+	[AIROHA_THERMAL_DOUT_TADC] = REG_FIELD(AN7583_DOUT_TADC, 0, 31),
+-+	[AIROHA_THERMAL_MUX_TADC] = REG_FIELD(AN7583_MUX_TADC, 1, 3),
+-+	[AIROHA_THERMAL_MUX_SENSOR] = REG_FIELD(AN7583_MUX_SENSOR, 2, 3),
+-+};
+-+
+-+static int an7583_thermal_probe(struct platform_device *pdev,
+-+				struct airoha_thermal_priv *priv)
+-+{
+-+	struct device *dev = &pdev->dev;
+-+	int i;
+-+
+-+	priv->chip_scu = device_node_to_regmap(dev->parent->of_node);
+-+	if (IS_ERR(priv->chip_scu))
+-+		return PTR_ERR(priv->chip_scu);
+-+
+-+	for (i = 0; i < AIROHA_THERMAL_FIELD_MAX; i++) {
+-+		struct regmap_field *field;
+-+
+-+		field = devm_regmap_field_alloc(dev, priv->chip_scu,
+-+						an7583_chip_scu_fields[i]);
+-+		if (IS_ERR(field))
+-+			return PTR_ERR(field);
+-+
+-+		priv->chip_scu_fields[i] = field;
+-+	}
+-+
+-+	return 0;
+-+}
+-+
+- static int airoha_thermal_probe(struct platform_device *pdev)
+- {
+- 	const struct airoha_thermal_soc_data *soc_data;
+-@@ -530,6 +672,7 @@ static int airoha_thermal_probe(struct p
+- 		return -ENOMEM;
+- 
+- 	priv->pllrg_protect = soc_data->pllrg_protect;
+-+	priv->current_adc = -1;
+- 
+- 	if (!soc_data->probe)
+- 		return -EINVAL;
+-@@ -558,8 +701,15 @@ static const struct airoha_thermal_soc_d
+- 	.post_probe = &en7581_thermal_post_probe,
+- };
+- 
+-+static const struct airoha_thermal_soc_data an7583_data = {
+-+	.pllrg_protect = AN7583_SCU_THERMAL_PROTECT_KEY,
+-+	.thdev_ops = &an7583_tz_ops,
+-+	.probe = &an7583_thermal_probe,
+-+};
+-+
+- static const struct of_device_id airoha_thermal_match[] = {
+- 	{ .compatible = "airoha,en7581-thermal", .data = &en7581_data },
+-+	{ .compatible = "airoha,an7583-thermal", .data = &an7583_data },
+- 	{},
+- };
+- MODULE_DEVICE_TABLE(of, airoha_thermal_match);
+diff --git a/target/linux/airoha/patches-6.18/402-08-v7.4-thermal-drivers-airoha-Request-the-EN7581-IRQ-after-zone-registration.patch b/target/linux/airoha/patches-6.18/402-08-v7.4-thermal-drivers-airoha-Request-the-EN7581-IRQ-after-zone-registration.patch
+deleted file mode 100755
+index e6052fc..0000000
+--- a/target/linux/airoha/patches-6.18/402-08-v7.4-thermal-drivers-airoha-Request-the-EN7581-IRQ-after-zone-registration.patch
++++ /dev/null
+@@ -1,78 +0,0 @@
+-From 7efceedd23678cd58e98b2c64d4b2b7be03f6cf9 Mon Sep 17 00:00:00 2001
+-From: Vitaliy Sochnev <sochnev.v.74@gmail.com>
+-Date: Tue, 15 Sep 2026 20:41:28 +0100
+-Subject: [PATCH] thermal/drivers/airoha: Request the EN7581 IRQ after zone
+- registration
+-
+-The EN7581 IRQ is requested before the thermal zone is registered, and
+-the handler passes priv->tz to thermal_zone_device_update(). Unbind
+-leaves the monitor interrupt enabled, so an interrupt pending on the
+-next bind fires while priv->tz is NULL. On a Nokia XG-040G-MD this
+-oopses in thermal_zone_device_update(). On unbind, devres also frees the
+-zone before the IRQ.
+-
+-Request the IRQ in post_probe, after zone registration.
+-
+-Fixes: 42de37f40e1b ("thermal/drivers: Add support for Airoha EN7581 thermal sensor")
+-Signed-off-by: Vitaliy Sochnev <sochnev.v.74@gmail.com>
+-Signed-off-by: Daniel Lezcano <daniel.lezcano@kernel.org>
+-Link: https://patch.msgid.link/20260915194128.42508-1-sochnev.v.74@gmail.com
+-Upstream: https://github.com/torvalds/linux/commit/7efceedd23678cd58e98b2c64d4b2b7be03f6cf9
+-
+-Backport to 6.18: retain the existing IRQ request error message.
+----
+- drivers/thermal/airoha_thermal.c | 26 ++++++++++++++------------
+- 1 file changed, 14 insertions(+), 12 deletions(-)
+-
+---- a/drivers/thermal/airoha_thermal.c
+-+++ b/drivers/thermal/airoha_thermal.c
+-@@ -570,7 +570,7 @@ static int en7581_thermal_probe(struct p
+- 	struct device_node *chip_scu_np;
+- 	struct device *dev = &pdev->dev;
+- 	void __iomem *base;
+--	int i, irq, ret;
+-+	int i;
+- 
+- 	base = devm_platform_ioremap_resource(pdev, 0);
+- 	if (IS_ERR(base))
+-@@ -607,6 +607,18 @@ static int en7581_thermal_probe(struct p
+- 	of_address_to_resource(chip_scu_np, 0, &priv->scu_adc_res);
+- 	of_node_put(chip_scu_np);
+- 
+-+	en7581_thermal_setup_monitor(priv);
+-+	en7581_thermal_setup_adc_val(dev, priv);
+-+
+-+	return 0;
+-+}
+-+
+-+static int en7581_thermal_post_probe(struct platform_device *pdev)
+-+{
+-+	struct airoha_thermal_priv *priv = platform_get_drvdata(pdev);
+-+	int irq, ret;
+-+
+-+	/* After zone registration: the handler uses priv->tz */
+- 	irq = platform_get_irq(pdev, 0);
+- 	if (irq < 0)
+- 		return irq;
+-@@ -615,20 +627,10 @@ static int en7581_thermal_probe(struct p
+- 					en7581_thermal_irq, IRQF_ONESHOT,
+- 					pdev->name, priv);
+- 	if (ret) {
+--		dev_err(dev, "Can't get interrupt working.\n");
+-+		dev_err(&pdev->dev, "Can't get interrupt working.\n");
+- 		return ret;
+- 	}
+- 
+--	en7581_thermal_setup_monitor(priv);
+--	en7581_thermal_setup_adc_val(dev, priv);
+--
+--	return 0;
+--}
+--
+--static int en7581_thermal_post_probe(struct platform_device *pdev)
+--{
+--	struct airoha_thermal_priv *priv = platform_get_drvdata(pdev);
+--
+- 	/* Enable LOW and HIGH interrupt (if supported) */
+- 	regmap_write(priv->map, EN7581_TEMPMONINT,
+- 		     EN7581_HOFSINTEN0 | EN7581_LOFSINTEN0);
+diff --git a/target/linux/airoha/patches-6.18/607-cpufreq-airoha-fix-probe-failure-with-correct-error-check.patch b/target/linux/airoha/patches-6.18/607-cpufreq-airoha-fix-probe-failure-with-correct-error-check.patch
+deleted file mode 100644
+index 8c9d29d..0000000
+--- a/target/linux/airoha/patches-6.18/607-cpufreq-airoha-fix-probe-failure-with-correct-error-check.patch
++++ /dev/null
+@@ -1,29 +0,0 @@
+-From 0f9e175213f76b8b9ecf7e0c854c0c91c7264629 Mon Sep 17 00:00:00 2001
+-From: Daniel Schwierzeck <daniel.schwierzeck@gmail.com>
+-Date: Wed, 8 Jul 2026 00:00:00 +0200
+-Subject: [PATCH] cpufreq: airoha: fix probe failure with correct error check
+-
+-dev_pm_domain_attach_list() returns the number of attached PM domains
+-on success (a positive count), or a negative error code on failure.
+-The driver checks "if (ret)" which treats a successful attachment of
+-one or more PM domains as an error, causing the probe to fail with
+-return code 1.
+-
+-Fix by checking "if (ret < 0)" like all other users of this API.
+-
+-Signed-off-by: Daniel Schwierzeck <daniel.schwierzeck@gmail.com>
+----
+- drivers/cpufreq/airoha-cpufreq.c | 2 +-
+- 1 file changed, 1 insertion(+), 1 deletion(-)
+-
+---- a/drivers/cpufreq/airoha-cpufreq.c
+-+++ b/drivers/cpufreq/airoha-cpufreq.c
+-@@ -65,7 +65,7 @@ static int airoha_cpufreq_probe(struct p
+- 	/* Attach PM for OPP */
+- 	ret = dev_pm_domain_attach_list(cpu_dev, &attach_data,
+- 					&priv->pd_list);
+--	if (ret)
+-+	if (ret < 0)
+- 		goto clear_opp_config;
+- 
+- 	cpufreq_dt = platform_device_register_simple("cpufreq-dt", -1, NULL, 0);
+diff --git a/target/linux/airoha/patches-6.18/961-netfilter-validate-forward-path-and-vlan-keys.patch b/target/linux/airoha/patches-6.18/961-netfilter-validate-forward-path-and-vlan-keys.patch
+index dbf6967..2637a77 100644
+--- a/target/linux/airoha/patches-6.18/961-netfilter-validate-forward-path-and-vlan-keys.patch
++++ b/target/linux/airoha/patches-6.18/961-netfilter-validate-forward-path-and-vlan-keys.patch
+@@ -3,7 +3,7 @@ Subject: [PATCH] netfilter: validate complete paths, mask VLAN VID and reset bri
+ 
+ Based on OpenWrt 2d7e2a4a, be75fbfa, 09fe0f81 (Linux 871df5007eda,
+ c203ecf90574 and FDB teardown v9). Adapt the existing MTK path type and
+-bridge conntrack parser; retain native 6.18.60 VLAN-underflow protection.
++bridge conntrack parser; retain native stable VLAN-underflow protection.
+ Propagate parser failure to both routed and bridge callers. No PPE/NPU
+ threshold, lifetime, policy or board changes.
+ 
+@@ -194,22 +194,3 @@ threshold, lifetime, policy or board changes.
+  		tuple->encap[i].proto = htons(ETH_P_8021Q);
+  		i++;
+  		break;
+---- a/net/netfilter/nf_flow_table_ip.c
+-+++ b/net/netfilter/nf_flow_table_ip.c
+-@@ -150,14 +150,14 @@
+- 	int i = 0;
+- 
+- 	if (skb_vlan_tag_present(skb)) {
+--		tuple->encap[i].id = skb_vlan_tag_get(skb);
+-+		tuple->encap[i].id = skb_vlan_tag_get_id(skb);
+- 		tuple->encap[i].proto = skb->vlan_proto;
+- 		i++;
+- 	}
+- 	switch (skb->protocol) {
+- 	case htons(ETH_P_8021Q):
+- 		veth = (struct vlan_ethhdr *)skb_mac_header(skb);
+--		tuple->encap[i].id = ntohs(veth->h_vlan_TCI);
+-+		tuple->encap[i].id = ntohs(veth->h_vlan_TCI) & VLAN_VID_MASK;
+- 		tuple->encap[i].proto = skb->protocol;
+- 		break;
+- 	case htons(ETH_P_PPP_SES):
+diff --git a/target/linux/generic/backport-6.18/500-v6.19-ksmbd-server-avoid-busy-polling-in-accept-loop.patch b/target/linux/generic/backport-6.18/500-v6.19-ksmbd-server-avoid-busy-polling-in-accept-loop.patch
+deleted file mode 100644
+index be2f4e2..0000000
+--- a/target/linux/generic/backport-6.18/500-v6.19-ksmbd-server-avoid-busy-polling-in-accept-loop.patch
++++ /dev/null
+@@ -1,128 +0,0 @@
+-From 3316a8fc840d82fad5efcf76ad0ea3f76fdca209 Mon Sep 17 00:00:00 2001
+-From: Qingfang Deng <dqfext@gmail.com>
+-Date: Mon, 17 Nov 2025 16:59:00 +0800
+-Subject: [PATCH] ksmbd: server: avoid busy polling in accept loop
+-
+-The ksmbd listener thread was using busy waiting on a listening socket by
+-calling kernel_accept() with SOCK_NONBLOCK and retrying every 100ms on
+--EAGAIN. Since this thread is dedicated to accepting new connections,
+-there is no need for non-blocking mode.
+-
+-Switch to a blocking accept() call instead, allowing the thread to sleep
+-until a new connection arrives. This avoids unnecessary wakeups and CPU
+-usage. During teardown, call shutdown() on the listening socket so that
+-accept() returns -EINVAL and the thread exits cleanly.
+-
+-The socket release mutex is redundant because kthread_stop() blocks until
+-the listener thread returns, guaranteeing safe teardown ordering.
+-
+-Also remove sk_rcvtimeo and sk_sndtimeo assignments, which only caused
+-accept() to return -EAGAIN prematurely.
+-
+-Signed-off-by: Qingfang Deng <dqfext@gmail.com>
+-Reviewed-by: Stefan Metzmacher <metze@samba.org>
+-Acked-by: Namjae Jeon <linkinjeon@kernel.org>
+-Signed-off-by: Steve French <stfrench@microsoft.com>
+----
+- fs/smb/server/transport_tcp.c | 41 +++++------------------------------
+- 1 file changed, 6 insertions(+), 35 deletions(-)
+-
+---- a/fs/smb/server/transport_tcp.c
+-+++ b/fs/smb/server/transport_tcp.c
+-@@ -22,7 +22,6 @@ struct interface {
+- 	struct socket		*ksmbd_socket;
+- 	struct list_head	entry;
+- 	char			*name;
+--	struct mutex		sock_release_lock;
+- 	int			state;
+- };
+- 
+-@@ -57,19 +56,6 @@ static inline void ksmbd_tcp_reuseaddr(s
+- 	sock_set_reuseaddr(sock->sk);
+- }
+- 
+--static inline void ksmbd_tcp_rcv_timeout(struct socket *sock, s64 secs)
+--{
+--	if (secs && secs < MAX_SCHEDULE_TIMEOUT / HZ - 1)
+--		WRITE_ONCE(sock->sk->sk_rcvtimeo, secs * HZ);
+--	else
+--		WRITE_ONCE(sock->sk->sk_rcvtimeo, MAX_SCHEDULE_TIMEOUT);
+--}
+--
+--static inline void ksmbd_tcp_snd_timeout(struct socket *sock, s64 secs)
+--{
+--	sock_set_sndtimeo(sock->sk, secs);
+--}
+--
+- static struct tcp_transport *alloc_transport(struct socket *client_sk)
+- {
+- 	struct tcp_transport *t;
+-@@ -239,20 +225,14 @@ static int ksmbd_kthread_fn(void *p)
+- 	unsigned int max_ip_conns;
+- 
+- 	while (!kthread_should_stop()) {
+--		mutex_lock(&iface->sock_release_lock);
+- 		if (!iface->ksmbd_socket) {
+--			mutex_unlock(&iface->sock_release_lock);
+- 			break;
+- 		}
+--		ret = kernel_accept(iface->ksmbd_socket, &client_sk,
+--				    SOCK_NONBLOCK);
+--		mutex_unlock(&iface->sock_release_lock);
+--		if (ret) {
+--			if (ret == -EAGAIN)
+--				/* check for new connections every 100 msecs */
+--				schedule_timeout_interruptible(HZ / 10);
+-+		ret = kernel_accept(iface->ksmbd_socket, &client_sk, 0);
+-+		if (ret == -EINVAL)
+-+			break;
+-+		if (ret)
+- 			continue;
+--		}
+- 
+- 		if (!server_conf.max_ip_connections)
+- 			goto skip_max_ip_conns_limit;
+-@@ -466,10 +446,6 @@ static void tcp_destroy_socket(struct so
+- 	if (!ksmbd_socket)
+- 		return;
+- 
+--	/* set zero to timeout */
+--	ksmbd_tcp_rcv_timeout(ksmbd_socket, 0);
+--	ksmbd_tcp_snd_timeout(ksmbd_socket, 0);
+--
+- 	ret = kernel_sock_shutdown(ksmbd_socket, SHUT_RDWR);
+- 	if (ret)
+- 		pr_err("Failed to shutdown socket: %d\n", ret);
+-@@ -540,9 +516,6 @@ static int create_socket(struct interfac
+- 		goto out_error;
+- 	}
+- 
+--	ksmbd_socket->sk->sk_rcvtimeo = KSMBD_TCP_RECV_TIMEOUT;
+--	ksmbd_socket->sk->sk_sndtimeo = KSMBD_TCP_SEND_TIMEOUT;
+--
+- 	ret = kernel_listen(ksmbd_socket, KSMBD_SOCKET_BACKLOG);
+- 	if (ret) {
+- 		pr_err("Port listen() error: %d\n", ret);
+-@@ -612,12 +585,11 @@ static int ksmbd_netdev_event(struct not
+- 		if (iface && iface->state == IFACE_STATE_CONFIGURED) {
+- 			ksmbd_debug(CONN, "netdev-down event: netdev(%s) is going down\n",
+- 					iface->name);
+-+			kernel_sock_shutdown(iface->ksmbd_socket, SHUT_RDWR);
+- 			tcp_stop_kthread(iface->ksmbd_kthread);
+- 			iface->ksmbd_kthread = NULL;
+--			mutex_lock(&iface->sock_release_lock);
+--			tcp_destroy_socket(iface->ksmbd_socket);
+-+			sock_release(iface->ksmbd_socket);
+- 			iface->ksmbd_socket = NULL;
+--			mutex_unlock(&iface->sock_release_lock);
+- 
+- 			iface->state = IFACE_STATE_DOWN;
+- 			break;
+-@@ -680,7 +652,6 @@ static struct interface *alloc_iface(cha
+- 	iface->name = ifname;
+- 	iface->state = IFACE_STATE_DOWN;
+- 	list_add(&iface->entry, &iface_list);
+--	mutex_init(&iface->sock_release_lock);
+- 	return iface;
+- }
+- 
+diff --git a/target/linux/generic/backport-6.18/503-01-v7.3-ksmbd-enable-tcp-keepalive-for-accepted-connections.patch b/target/linux/generic/backport-6.18/503-01-v7.3-ksmbd-enable-tcp-keepalive-for-accepted-connections.patch
+deleted file mode 100644
+index b17f511..0000000
+--- a/target/linux/generic/backport-6.18/503-01-v7.3-ksmbd-enable-tcp-keepalive-for-accepted-connections.patch
++++ /dev/null
+@@ -1,35 +0,0 @@
+-From 56549c18a4f75309161ca780feaa4d17904e3ee9 Mon Sep 17 00:00:00 2001
+-From: Namjae Jeon <linkinjeon@kernel.org>
+-Date: Wed, 19 Aug 2026 10:01:11 +0900
+-Subject: [PATCH] ksmbd: enable TCP keepalive for accepted connections
+-
+-A client that disappears without sending a FIN or RST can leave its
+-ksmbd connection in ESTABLISHED indefinitely. ksmbd sets a socket
+-receive timeout, but the connection receive loop retries timeout errors
+-without a limit, so the connection remains in conn_list and consumes the
+-per-IP connection quota.
+-
+-Enable SO_KEEPALIVE on accepted TCP sockets so the TCP stack can detect a
+-silent peer failure. The keepalive idle time, interval, and probe count
+-remain controlled by the existing TCP sysctl settings.
+-
+-Signed-off-by: Namjae Jeon <linkinjeon@kernel.org>
+----
+- fs/smb/server/transport_tcp.c | 6 ++++++
+- 1 file changed, 6 insertions(+)
+-
+---- a/fs/smb/server/transport_tcp.c
+-+++ b/fs/smb/server/transport_tcp.c
+-@@ -292,6 +292,12 @@ skip_max_ip_conns_limit:
+- 		ksmbd_debug(CONN, "connect success: accepted new connection\n");
+- 		client_sk->sk->sk_rcvtimeo = KSMBD_TCP_RECV_TIMEOUT;
+- 		client_sk->sk->sk_sndtimeo = KSMBD_TCP_SEND_TIMEOUT;
+-+		/*
+-+		 * Detect peers that disappear without sending a FIN or RST.
+-+		 * Otherwise the connection handler can retry receive timeouts
+-+		 * indefinitely and keep the connection in conn_list.
+-+		 */
+-+		sock_set_keepalive(client_sk->sk);
+- 
+- 		ksmbd_tcp_new_connection(client_sk);
+- 	}
+diff --git a/target/linux/generic/backport-6.18/504-v7.3-ksmbd-fix-listener-task-lifetime-on-netdev-events.patch b/target/linux/generic/backport-6.18/504-v7.3-ksmbd-fix-listener-task-lifetime-on-netdev-events.patch
+deleted file mode 100644
+index 89f363c..0000000
+--- a/target/linux/generic/backport-6.18/504-v7.3-ksmbd-fix-listener-task-lifetime-on-netdev-events.patch
++++ /dev/null
+@@ -1,102 +0,0 @@
+-From a506290f59e1c6ce9ac0a13158640bb8fee93471 Mon Sep 17 00:00:00 2001
+-From: Namjae Jeon <linkinjeon@kernel.org>
+-Date: Fri, 28 Aug 2026 09:24:49 +0900
+-Subject: [PATCH] ksmbd: fix listener task lifetime on netdev events
+-
+-The listener thread exits when its listening socket is shutdown. The
+-netdevice notifier shuts down the socket before calling kthread_stop(), so
+-the task_struct can be freed before kthread_stop() gets its reference.
+-
+-Create the listener in a stopped state and hold an extra task_struct
+-reference until kthread_stop_put() completes. Also stop and release
+-listeners before freeing their interface records during TCP teardown.
+-
+-Fixes: 3316a8fc840d ("ksmbd: server: avoid busy polling in accept loop")
+-Reported-by: Farhad Alemi <farhad.alemi@berkeley.edu>
+-Signed-off-by: Namjae Jeon <linkinjeon@kernel.org>
+----
+- fs/smb/server/transport_tcp.c | 36 ++++++++++++++++++++++++++---------
+- 1 file changed, 27 insertions(+), 9 deletions(-)
+-
+---- a/fs/smb/server/transport_tcp.c
+-+++ b/fs/smb/server/transport_tcp.c
+-@@ -39,6 +39,7 @@ struct tcp_transport {
+- static const struct ksmbd_transport_ops ksmbd_tcp_transport_ops;
+- 
+- static void tcp_stop_kthread(struct task_struct *kthread);
+-+static void ksmbd_tcp_stop_listener(struct interface *iface);
+- static struct interface *alloc_iface(char *ifname);
+- static void ksmbd_tcp_disconnect(struct ksmbd_transport *t);
+- 
+-@@ -321,13 +322,20 @@ static int ksmbd_tcp_run_kthread(struct
+- 	int rc;
+- 	struct task_struct *kthread;
+- 
+--	kthread = kthread_run(ksmbd_kthread_fn, (void *)iface, "ksmbd-%s",
+--			      iface->name);
+-+	kthread = kthread_create(ksmbd_kthread_fn, (void *)iface, "ksmbd-%s",
+-+				 iface->name);
+- 	if (IS_ERR(kthread)) {
+- 		rc = PTR_ERR(kthread);
+- 		return rc;
+- 	}
+-+
+-+	/*
+-+	 * The listener can exit after its socket is shutdown, so keep the
+-+	 * task_struct alive until the caller has stopped it.
+-+	 */
+-+	get_task_struct(kthread);
+- 	iface->ksmbd_kthread = kthread;
+-+	wake_up_process(kthread);
+- 
+- 	return 0;
+- }
+-@@ -597,12 +605,7 @@ static int ksmbd_netdev_event(struct not
+- 		if (iface && iface->state == IFACE_STATE_CONFIGURED) {
+- 			ksmbd_debug(CONN, "netdev-down event: netdev(%s) is going down\n",
+- 					iface->name);
+--			kernel_sock_shutdown(iface->ksmbd_socket, SHUT_RDWR);
+--			tcp_stop_kthread(iface->ksmbd_kthread);
+--			iface->ksmbd_kthread = NULL;
+--			sock_release(iface->ksmbd_socket);
+--			iface->ksmbd_socket = NULL;
+--
+-+			ksmbd_tcp_stop_listener(iface);
+- 			iface->state = IFACE_STATE_DOWN;
+- 			break;
+- 		}
+-@@ -630,11 +633,25 @@ static void tcp_stop_kthread(struct task
+- 	if (!kthread)
+- 		return;
+- 
+--	ret = kthread_stop(kthread);
+-+	ret = kthread_stop_put(kthread);
+- 	if (ret)
+- 		pr_err("failed to stop forker thread\n");
+- }
+- 
+-+static void ksmbd_tcp_stop_listener(struct interface *iface)
+-+{
+-+	if (iface->ksmbd_socket)
+-+		kernel_sock_shutdown(iface->ksmbd_socket, SHUT_RDWR);
+-+
+-+	tcp_stop_kthread(iface->ksmbd_kthread);
+-+	iface->ksmbd_kthread = NULL;
+-+
+-+	if (iface->ksmbd_socket) {
+-+		sock_release(iface->ksmbd_socket);
+-+		iface->ksmbd_socket = NULL;
+-+	}
+-+}
+-+
+- void ksmbd_tcp_destroy(void)
+- {
+- 	struct interface *iface, *tmp;
+-@@ -642,6 +659,7 @@ void ksmbd_tcp_destroy(void)
+- 	unregister_netdevice_notifier(&ksmbd_netdev_notifier);
+- 
+- 	list_for_each_entry_safe(iface, tmp, &iface_list, entry) {
+-+		ksmbd_tcp_stop_listener(iface);
+- 		list_del(&iface->entry);
+- 		kfree(iface->name);
+- 		kfree(iface);
+diff --git a/target/linux/generic/backport-6.18/755-v7.3-net-sfp-add-quirk-for-HORACO-copper-SFP-module.patch b/target/linux/generic/backport-6.18/755-v7.3-net-sfp-add-quirk-for-HORACO-copper-SFP-module.patch
+deleted file mode 100644
+index 6f7d417..0000000
+--- a/target/linux/generic/backport-6.18/755-v7.3-net-sfp-add-quirk-for-HORACO-copper-SFP-module.patch
++++ /dev/null
+@@ -1,28 +0,0 @@
+-From 1bb028baab541900d3603d4f93c1c0fb5aba5401 Mon Sep 17 00:00:00 2001
+-From: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Date: Sun, 19 Jul 2026 12:01:55 +0200
+-Subject: [PATCH] net: sfp: add quirk for HORACO copper SFP+ module
+-
+-Add quirk for a copper SFP+ module that identifies itself as "OEM"
+-"HC-10GE-113C". It uses RollBall protocol to talk to the PHY.
+-
+-Signed-off-by: Aleksander Jan Bajkowski <olek2@wp.pl>
+-Reviewed-by: Andrew Lunn <andrew@lunn.ch>
+-Link: https://patch.msgid.link/20260719100158.874882-1-olek2@wp.pl
+-Signed-off-by: Jakub Kicinski <kuba@kernel.org>
+----
+- drivers/net/phy/sfp.c | 3 +++
+- 1 file changed, 3 insertions(+)
+-
+---- a/drivers/net/phy/sfp.c
+-+++ b/drivers/net/phy/sfp.c
+-@@ -593,6 +593,9 @@ static const struct sfp_quirk sfp_quirks
+- 
+- 	SFP_QUIRK_F("YV", "SFP+ONU-XGSPON", sfp_fixup_potron),
+- 
+-+	// HORACO HC-10GE-113C uses Rollball protocol to talk to the PHY.
+-+	SFP_QUIRK_F("OEM", "HC-10GE-113C", sfp_fixup_rollball),
+-+
+- 	// OEM SFP-GE-T is a 1000Base-T module with broken TX_FAULT indicator
+- 	SFP_QUIRK_F("OEM", "SFP-GE-T", sfp_fixup_ignore_tx_fault),
+- 
+diff --git a/target/linux/generic/hack-6.18/940-kbuild-extract-modules-builtin-modinfo-from-vmlinux_o.patch b/target/linux/generic/hack-6.18/940-kbuild-extract-modules-builtin-modinfo-from-vmlinux_o.patch
+index 1d5c658..82404fd 100644
+--- a/target/linux/generic/hack-6.18/940-kbuild-extract-modules-builtin-modinfo-from-vmlinux_o.patch
++++ b/target/linux/generic/hack-6.18/940-kbuild-extract-modules-builtin-modinfo-from-vmlinux_o.patch
+@@ -18,8 +18,8 @@ Signed-off-by: Mieczyslaw Nalewaj <namiltd@yahoo.com>
+ 
+ --- a/scripts/Makefile.vmlinux
+ +++ b/scripts/Makefile.vmlinux
+-@@ -119,7 +119,7 @@ quiet_cmd_modules_builtin_modinfo = GEN
+- OBJCOPYFLAGS_modules.builtin.modinfo := -j .modinfo -O binary
++@@ -103,7 +103,7 @@ quiet_cmd_modules_builtin_modinfo = GEN
++       cmd_modules_builtin_modinfo = $(OBJCOPY) -O binary -j .modinfo --dump-section .modinfo=$@ $< /dev/null
+  
+  targets += modules.builtin.modinfo
+ -modules.builtin.modinfo: vmlinux.unstripped FORCE
+diff --git a/target/linux/generic/hack-6.18/951-net-tcp-bbr3-support.patch b/target/linux/generic/hack-6.18/951-net-tcp-bbr3-support.patch
+index 7925d98..e25cbcd 100644
+--- a/target/linux/generic/hack-6.18/951-net-tcp-bbr3-support.patch
++++ b/target/linux/generic/hack-6.18/951-net-tcp-bbr3-support.patch
+@@ -405,11 +405,12 @@ diff --git a/net/ipv4/bpf_tcp_ca.c b/net/ipv4/bpf_tcp_ca.c
+ diff --git a/net/ipv4/tcp.c b/net/ipv4/tcp.c
+ --- a/net/ipv4/tcp.c
+ +++ b/net/ipv4/tcp.c
+-@@ -3466,6 +3466,7 @@
++@@ -3466,7 +3466,8 @@
+  	tp->rx_opt.dsack = 0;
+  	tp->rx_opt.num_sacks = 0;
+  	tp->rcv_ooopack = 0;
+ +	tp->fast_ack_mode = 0;
++ 	tp->rcv_collapse_credit = 0;
+  
+  
+  	/* Clean up fastopen related fields */
+diff --git a/target/linux/generic/kernel-6.18 b/target/linux/generic/kernel-6.18
+index dfd22b5..5414e55 100644
+--- a/target/linux/generic/kernel-6.18
++++ b/target/linux/generic/kernel-6.18
+@@ -1,2 +1,2 @@
+-LINUX_VERSION-6.18 = .60
+-LINUX_KERNEL_HASH-6.18.60 = 3c2f44ef6acc021a7ad444d9a2e6ec1ef488ff09368793d0004a6080f69d621e
++LINUX_VERSION-6.18 = .66
++LINUX_KERNEL_HASH-6.18.66 = ec20b4abccab56c0656ae93aa869d650b3436edb6a88cf557b66fb44911811a9
+diff --git a/target/linux/generic/pending-6.18/100-compiler.h-only-include-asm-rwonce.h-for-kernel-code.patch b/target/linux/generic/pending-6.18/100-compiler.h-only-include-asm-rwonce.h-for-kernel-code.patch
+index 28c2807..5d996ee 100644
+--- a/target/linux/generic/pending-6.18/100-compiler.h-only-include-asm-rwonce.h-for-kernel-code.patch
++++ b/target/linux/generic/pending-6.18/100-compiler.h-only-include-asm-rwonce.h-for-kernel-code.patch
+@@ -19,8 +19,8 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+ +
+  #endif /* __KERNEL__ */
+  
+- #if defined(CONFIG_CFI) && !defined(__DISABLE_EXPORTS) && !defined(BUILD_VDSO)
+-@@ -379,6 +381,4 @@ static inline void *offset_to_ptr(const
++ #if defined(CONFIG_CFI) && !defined(__DISABLE_EXPORTS) && !defined(BUILD_VDSO) && \
++@@ -382,6 +384,4 @@ static inline void *offset_to_ptr(const
+   */
+  #define prevent_tail_call_optimization()	mb()
+  
+diff --git a/target/linux/generic/pending-6.18/452-partitions-efi-apply-Linux-code-style.patch b/target/linux/generic/pending-6.18/452-partitions-efi-apply-Linux-code-style.patch
+index 6e996ca..9a5cbbc 100644
+--- a/target/linux/generic/pending-6.18/452-partitions-efi-apply-Linux-code-style.patch
++++ b/target/linux/generic/pending-6.18/452-partitions-efi-apply-Linux-code-style.patch
+@@ -240,7 +240,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	kfree(*gpt);
+  	*gpt = NULL;
+  	return 0;
+-@@ -457,12 +463,11 @@ static int is_gpt_valid(struct parsed_pa
++@@ -457,13 +463,12 @@ static int is_gpt_valid(struct parsed_pa
+   *
+   * Description: returns 1 if valid,  0 on error.
+   */
+@@ -249,6 +249,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +static inline int is_pte_valid(const gpt_entry *pte, const u64 lastlba)
+  {
+  	if ((!efi_guidcmp(pte->partition_type_guid, NULL_GUID)) ||
++ 	    le64_to_cpu(pte->starting_lba) > le64_to_cpu(pte->ending_lba) ||
+ -	    le64_to_cpu(pte->starting_lba) > lastlba         ||
+ -	    le64_to_cpu(pte->ending_lba)   > lastlba)
+ +	    le64_to_cpu(pte->starting_lba) > lastlba ||
+@@ -256,7 +257,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		return 0;
+  	return 1;
+  }
+-@@ -477,8 +482,7 @@ is_pte_valid(const gpt_entry *pte, const
++@@ -478,8 +483,7 @@ is_pte_valid(const gpt_entry *pte, const
+   * and prints warnings on discrepancies.
+   * 
+   */
+@@ -266,7 +267,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  {
+  	int error_found = 0;
+  	if (!pgpt || !agpt)
+-@@ -486,31 +490,32 @@ compare_gpts(gpt_header *pgpt, gpt_heade
++@@ -487,31 +491,32 @@ compare_gpts(gpt_header *pgpt, gpt_heade
+  	if (le64_to_cpu(pgpt->my_lba) != le64_to_cpu(agpt->alternate_lba)) {
+  		pr_warn("GPT:Primary header LBA != Alt. header alternate_lba\n");
+  		pr_warn("GPT:%lld != %lld\n",
+@@ -309,7 +310,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		error_found++;
+  	}
+  	if (efi_guidcmp(pgpt->disk_guid, agpt->disk_guid)) {
+-@@ -518,27 +523,27 @@ compare_gpts(gpt_header *pgpt, gpt_heade
++@@ -519,27 +524,27 @@ compare_gpts(gpt_header *pgpt, gpt_heade
+  		error_found++;
+  	}
+  	if (le32_to_cpu(pgpt->num_partition_entries) !=
+@@ -349,7 +350,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		error_found++;
+  	}
+  	if (le64_to_cpu(pgpt->alternate_lba) != lastlba) {
+-@@ -594,7 +599,7 @@ static int find_valid_gpt(struct parsed_
++@@ -595,7 +600,7 @@ static int find_valid_gpt(struct parsed_
+  		return 0;
+  
+  	lastlba = last_lba(state->disk);
+@@ -358,7 +359,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		/* This will be added to the EFI Spec. per Intel after v1.02. */
+  		legacymbr = kzalloc(sizeof(*legacymbr), GFP_KERNEL);
+  		if (!legacymbr)
+-@@ -608,18 +613,17 @@ static int find_valid_gpt(struct parsed_
++@@ -609,18 +614,17 @@ static int find_valid_gpt(struct parsed_
+  			goto fail;
+  
+  		pr_debug("Device has a %s MBR\n",
+@@ -386,7 +387,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  
+  	if (!good_agpt && force_gpt && fops->alternative_gpt_sector) {
+  		sector_t agpt_sector;
+-@@ -627,43 +631,42 @@ static int find_valid_gpt(struct parsed_
++@@ -628,43 +632,42 @@ static int find_valid_gpt(struct parsed_
+  
+  		err = fops->alternative_gpt_sector(disk, &agpt_sector);
+  		if (!err)
+@@ -461,7 +462,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  }
+  
+  /**
+-@@ -725,7 +728,9 @@ int efi_partition(struct parsed_partitio
++@@ -726,7 +729,9 @@ int efi_partition(struct parsed_partitio
+  
+  	pr_debug("GUID Partition Table is valid!  Yea!\n");
+  
+@@ -472,7 +473,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		struct partition_meta_info *info;
+  		unsigned label_max;
+  		u64 start = le64_to_cpu(ptes[i].starting_lba);
+-@@ -735,10 +740,11 @@ int efi_partition(struct parsed_partitio
++@@ -736,10 +741,11 @@ int efi_partition(struct parsed_partitio
+  		if (!is_pte_valid(&ptes[i], last_lba(state->disk)))
+  			continue;
+  
+@@ -486,7 +487,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  			state->parts[i + 1].flags = ADDPART_FLAG_RAID;
+  
+  		info = &state->parts[i + 1].info;
+-@@ -747,7 +753,8 @@ int efi_partition(struct parsed_partitio
++@@ -748,7 +754,8 @@ int efi_partition(struct parsed_partitio
+  		/* Naively convert UTF16-LE to 7 bits. */
+  		label_max = min(ARRAY_SIZE(info->volname) - 1,
+  				ARRAY_SIZE(ptes[i].partition_name));
+diff --git a/target/linux/generic/pending-6.18/675-04-bridge-Introduce-DEV_PATH_BR_VLAN_KEEP_HW.patch b/target/linux/generic/pending-6.18/675-04-bridge-Introduce-DEV_PATH_BR_VLAN_KEEP_HW.patch
+index f139ccc..9548f28 100644
+--- a/target/linux/generic/pending-6.18/675-04-bridge-Introduce-DEV_PATH_BR_VLAN_KEEP_HW.patch
++++ b/target/linux/generic/pending-6.18/675-04-bridge-Introduce-DEV_PATH_BR_VLAN_KEEP_HW.patch
+@@ -51,17 +51,17 @@ Signed-off-by: Bohdan Chubuk <chbgdn@gmail.com>
+  
+ -	if (path->bridge.vlan_mode == DEV_PATH_BR_VLAN_TAG)
+ -		path->bridge.vlan_mode = DEV_PATH_BR_VLAN_KEEP;
+--	else if (v->priv_flags & BR_VLFLAG_ADDED_BY_SWITCHDEV)
++-	else if (v->priv_flags & BR_VLFLAG_TAGGING_BY_SWITCHDEV)
+ -		path->bridge.vlan_mode = DEV_PATH_BR_VLAN_UNTAG_HW;
+ -	else
+ -		path->bridge.vlan_mode = DEV_PATH_BR_VLAN_UNTAG;
+ +	if (path->bridge.vlan_mode == DEV_PATH_BR_VLAN_TAG) {
+-+		if (v->priv_flags & BR_VLFLAG_ADDED_BY_SWITCHDEV)
+++		if (v->priv_flags & BR_VLFLAG_TAGGING_BY_SWITCHDEV)
+ +			path->bridge.vlan_mode = DEV_PATH_BR_VLAN_KEEP_HW;
+ +		else
+ +			path->bridge.vlan_mode = DEV_PATH_BR_VLAN_KEEP;
+ +	} else {
+-+		if (v->priv_flags & BR_VLFLAG_ADDED_BY_SWITCHDEV)
+++		if (v->priv_flags & BR_VLFLAG_TAGGING_BY_SWITCHDEV)
+ +			path->bridge.vlan_mode = DEV_PATH_BR_VLAN_UNTAG_HW;
+ +		else
+ +			path->bridge.vlan_mode = DEV_PATH_BR_VLAN_UNTAG;
+diff --git a/target/linux/generic/pending-6.18/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch b/target/linux/generic/pending-6.18/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
+index c45781d..2516d66 100644
+--- a/target/linux/generic/pending-6.18/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
++++ b/target/linux/generic/pending-6.18/710-bridge-add-knob-for-filtering-rx-tx-BPDU-pack.patch
+@@ -14,11 +14,19 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+ 
+ --- a/include/linux/if_bridge.h
+ +++ b/include/linux/if_bridge.h
+-@@ -61,6 +61,7 @@ struct br_ip_list {
+- #define BR_PORT_LOCKED		BIT(21)
+- #define BR_PORT_MAB		BIT(22)
+- #define BR_NEIGH_VLAN_SUPPRESS	BIT(23)
+-+#define BR_BPDU_FILTER		BIT(24)
++@@ -62,6 +62,7 @@ enum bridge_flags_bit {
++ 	BR_PORT_MAB_BIT,
++ 	BR_NEIGH_VLAN_SUPPRESS_BIT,
++ 	BR_NEIGH_FORWARD_GRAT_BIT,
+++	BR_BPDU_FILTER_BIT,
++ };
++ 
++ #define BR_HAIRPIN_MODE		BIT(BR_HAIRPIN_MODE_BIT)
++@@ -90,6 +91,7 @@ enum bridge_flags_bit {
++ #define BR_PORT_MAB		BIT(BR_PORT_MAB_BIT)
++ #define BR_NEIGH_VLAN_SUPPRESS	BIT(BR_NEIGH_VLAN_SUPPRESS_BIT)
++ #define BR_NEIGH_FORWARD_GRAT	BIT(BR_NEIGH_FORWARD_GRAT_BIT)
+++#define BR_BPDU_FILTER		BIT(BR_BPDU_FILTER_BIT)
+  
+  #define BR_DEFAULT_AGEING_TIME	(300 * HZ)
+  
+@@ -161,7 +169,7 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+  
+  struct rtnl_link {
+  	rtnl_doit_func		doit;
+-@@ -5345,7 +5345,9 @@ int ndo_dflt_bridge_getlink(struct sk_bu
++@@ -5350,7 +5350,9 @@ int ndo_dflt_bridge_getlink(struct sk_bu
+  	    brport_nla_put_flag(skb, flags, mask,
+  				IFLA_BRPORT_MCAST_FLOOD, BR_MCAST_FLOOD) ||
+  	    brport_nla_put_flag(skb, flags, mask,
+diff --git a/target/linux/generic/pending-6.18/736-03-net-ethernet-mtk_eth_soc-improve-keeping-track-of-of.patch b/target/linux/generic/pending-6.18/736-03-net-ethernet-mtk_eth_soc-improve-keeping-track-of-of.patch
+index c503483..81701ff 100644
+--- a/target/linux/generic/pending-6.18/736-03-net-ethernet-mtk_eth_soc-improve-keeping-track-of-of.patch
++++ b/target/linux/generic/pending-6.18/736-03-net-ethernet-mtk_eth_soc-improve-keeping-track-of-of.patch
+@@ -254,14 +254,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+  	u8 *tag;
+  
+  	spin_lock_bh(&ppe_lock);
+-@@ -752,20 +746,14 @@ void __mtk_ppe_check_skb(struct mtk_ppe
++@@ -752,19 +746,14 @@ void __mtk_ppe_check_skb(struct mtk_ppe
+  	if (FIELD_GET(MTK_FOE_IB1_STATE, hwe->ib1) == MTK_FOE_STATE_BIND)
+  		goto out;
+  
+ -	hlist_for_each_entry_safe(entry, n, head, list) {
+ -		if (entry->type == MTK_FLOW_TYPE_L2_SUBFLOW) {
+--			if (unlikely(FIELD_GET(MTK_FOE_IB1_STATE, hwe->ib1) ==
+--				     MTK_FOE_STATE_BIND))
++-			if (entry->hash != hash)
+ -				continue;
+ -
+ -			entry->hash = 0xffff;
+@@ -275,13 +274,13 @@ Signed-off-by: Felix Fietkau <nbd@nbd.name>
+ +	hlist_for_each_entry_safe(entry, n, head, list) {
+ +		if (found ||
+ +		    !mtk_flow_entry_match(ppe->eth, entry, &foe, entry_len)) {
+- 			if (entry->hash != 0xffff)
++ 			if (entry->hash == hash)
+ -				entry->hash = 0xffff;
+ +				__mtk_foe_entry_clear(ppe, entry, false);
+  			continue;
+  		}
+  
+-@@ -816,9 +804,17 @@ out:
++@@ -815,9 +804,17 @@ out:
+  
+  int mtk_foe_entry_idle_time(struct mtk_ppe *ppe, struct mtk_flow_entry *entry)
+  {
+diff --git a/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch b/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch
+index 9661ddb..4a9c869 100644
+--- a/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch
++++ b/target/linux/generic/pending-6.18/739-03-net-pcs-pcs-mtk-lynxi-add-platform-driver-for-MT7988.patch
+@@ -91,7 +91,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  };
+  
+  static struct mtk_pcs_lynxi *pcs_to_mtk_pcs_lynxi(struct phylink_pcs *pcs)
+-@@ -105,22 +138,6 @@ static unsigned int mtk_pcs_lynxi_inband
++@@ -105,25 +138,6 @@ static unsigned int mtk_pcs_lynxi_inband
+  	}
+  }
+  
+@@ -103,8 +103,11 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ -	unsigned int bm, adv;
+ -
+ -	/* Read the BMSR and LPA */
+--	regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm);
+--	regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv);
++-	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
++-	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
++-		state->link = false;
++-		return;
++-	}
+ -
+ -	phylink_mii_c22_pcs_decode_state(state, neg_mode,
+ -					 FIELD_GET(SGMII_BMSR, bm),
+@@ -114,7 +117,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  static int mtk_pcs_config_polarity(struct mtk_pcs_lynxi *mpcs,
+  				   phy_interface_t interface)
+  {
+-@@ -160,6 +177,17 @@ static int mtk_pcs_config_polarity(struc
++@@ -163,6 +177,17 @@ static int mtk_pcs_config_polarity(struc
+  				  SGMII_PN_SWAP_RX | SGMII_PN_SWAP_TX, val);
+  }
+  
+@@ -132,7 +135,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  static int mtk_pcs_lynxi_config(struct phylink_pcs *pcs, unsigned int neg_mode,
+  				phy_interface_t interface,
+  				const unsigned long *advertising,
+-@@ -171,8 +199,13 @@ static int mtk_pcs_lynxi_config(struct p
++@@ -174,8 +199,13 @@ static int mtk_pcs_lynxi_config(struct p
+  	int advertise, link_timer;
+  	int ret;
+  
+@@ -147,7 +150,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	if (advertise < 0)
+  		return advertise;
+  
+-@@ -206,6 +239,10 @@ static int mtk_pcs_lynxi_config(struct p
++@@ -209,6 +239,10 @@ static int mtk_pcs_lynxi_config(struct p
+  				SGMII_PHYA_PWD);
+  
+  		/* Reset SGMII PCS state */
+@@ -158,7 +161,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  		regmap_set_bits(mpcs->regmap, SGMSYS_RESERVED_0,
+  				SGMII_SW_RESET);
+  
+-@@ -255,9 +292,41 @@ static int mtk_pcs_lynxi_config(struct p
++@@ -258,9 +292,44 @@ static int mtk_pcs_lynxi_config(struct p
+  	usleep_range(50, 100);
+  	regmap_write(mpcs->regmap, SGMSYS_QPHY_PWR_STATE_CTRL, 0);
+  
+@@ -177,8 +180,11 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+ +	unsigned int bm, adv;
+ +
+ +	/* Read the BMSR and LPA */
+-+	regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm);
+-+	regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv);
+++	if (regmap_read(mpcs->regmap, SGMSYS_PCS_CONTROL_1, &bm) ||
+++	    regmap_read(mpcs->regmap, SGMSYS_PCS_ADVERTISE, &adv)) {
+++		state->link = false;
+++		return;
+++	}
+ +
+ +	phylink_mii_c22_pcs_decode_state(state, neg_mode,
+ +					 FIELD_GET(SGMII_BMSR, bm),
+@@ -200,7 +206,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  static void mtk_pcs_lynxi_restart_an(struct phylink_pcs *pcs)
+  {
+  	struct mtk_pcs_lynxi *mpcs = pcs_to_mtk_pcs_lynxi(pcs);
+-@@ -273,6 +342,16 @@ static void mtk_pcs_lynxi_link_up(struct
++@@ -276,6 +345,16 @@ static void mtk_pcs_lynxi_link_up(struct
+  	struct mtk_pcs_lynxi *mpcs = pcs_to_mtk_pcs_lynxi(pcs);
+  	unsigned int sgm_mode;
+  
+@@ -217,7 +223,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  	if (neg_mode != PHYLINK_PCS_NEG_INBAND_ENABLED) {
+  		/* Force the speed and duplex setting */
+  		if (speed == SPEED_10)
+-@@ -291,11 +370,71 @@ static void mtk_pcs_lynxi_link_up(struct
++@@ -294,11 +373,71 @@ static void mtk_pcs_lynxi_link_up(struct
+  	}
+  }
+  
+@@ -289,7 +295,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  }
+  
+  static const struct phylink_pcs_ops mtk_pcs_lynxi_ops = {
+-@@ -305,11 +444,13 @@ static const struct phylink_pcs_ops mtk_
++@@ -308,11 +447,13 @@ static const struct phylink_pcs_ops mtk_
+  	.pcs_an_restart = mtk_pcs_lynxi_restart_an,
+  	.pcs_link_up = mtk_pcs_lynxi_link_up,
+  	.pcs_disable = mtk_pcs_lynxi_disable,
+@@ -306,7 +312,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  {
+  	struct mtk_pcs_lynxi *mpcs;
+  	u32 id, ver;
+-@@ -317,29 +458,33 @@ struct phylink_pcs *mtk_pcs_lynxi_create
++@@ -320,29 +461,33 @@ struct phylink_pcs *mtk_pcs_lynxi_create
+  
+  	ret = regmap_read(regmap, SGMSYS_PCS_DEVICE_ID, &id);
+  	if (ret < 0)
+@@ -347,7 +353,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  
+  	mpcs->ana_rgc3 = ana_rgc3;
+  	mpcs->regmap = regmap;
+-@@ -347,12 +492,20 @@ struct phylink_pcs *mtk_pcs_lynxi_create
++@@ -350,12 +495,20 @@ struct phylink_pcs *mtk_pcs_lynxi_create
+  	mpcs->pcs.poll = true;
+  	mpcs->interface = PHY_INTERFACE_MODE_NA;
+  	mpcs->fwnode = fwnode_handle_get(fwnode);
+@@ -368,7 +374,7 @@ Signed-off-by: Daniel Golle <daniel@makrotopia.org>
+  }
+  EXPORT_SYMBOL(mtk_pcs_lynxi_create);
+  
+-@@ -369,5 +522,80 @@ void mtk_pcs_lynxi_destroy(struct phylin
++@@ -372,5 +525,80 @@ void mtk_pcs_lynxi_destroy(struct phylin
+  }
+  EXPORT_SYMBOL(mtk_pcs_lynxi_destroy);
+  

@@ -7,7 +7,7 @@ q=argparse.ArgumentParser();q.add_argument('source',type=Path);q.add_argument('-
 meta=json.loads((P/'source.json').read_text());pins=json.loads((P/'input-files.json').read_text())
 sha=lambda f:hashlib.sha256((str(f.readlink()).encode() if f.is_symlink() else f.read_bytes())).hexdigest()
 for rel,h in pins.items():assert sha(P/rel)==h,'Refresh input drift '+rel
-assert 'LINUX_VERSION-6.18 = .60' in (S/'target/linux/generic/kernel-6.18').read_text()
+assert ('LINUX_VERSION-6.18 = .66' if a.check else 'LINUX_VERSION-6.18 = .60') in (S/'target/linux/generic/kernel-6.18').read_text()
 def remove(p):
  assert p.absolute().is_relative_to(S)
  if p.is_symlink():p.unlink()
@@ -58,7 +58,7 @@ if not a.check:
   t+=('CONFIG_PACKAGE_'+n+'=y\n') if n in enabled else '# CONFIG_PACKAGE_'+n+' is not set\n'
  t=re.sub(r'^(?:CONFIG_KERNEL_PERF_EVENTS=.*|# CONFIG_KERNEL_PERF_EVENTS is not set)\n?','',t,flags=re.M)
  t+='CONFIG_KERNEL_PERF_EVENTS=y\n'
- t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$','CONFIG_VERSION_NUMBER="2026.11.28-native60-r68-naokiui-mwan4"',t,flags=re.M);cfg.write_text(t)
+ t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$','CONFIG_VERSION_NUMBER="2026.12.04-native66-r68-naokiui-mwan4"',t,flags=re.M);cfg.write_text(t)
  etc=S/'files/etc';etc.mkdir(parents=True,exist_ok=True)
  (etc/'refresh1128-source.json').write_bytes((P/'source.json').read_bytes())
  (etc/'phy-rtl826x-source.json').write_bytes((R/'PHY-RTL826X-SOURCE.json').read_bytes())
@@ -68,6 +68,10 @@ if not a.check:
  (etc/'uci-defaults/zz-naoki66-ui').write_text(late);(etc/'uci-defaults/zz-naoki66-ui').chmod(0o755)
  remove(S/'package/custom/luci-theme-naoki66')
  subprocess.run([sys.executable,str(R/'UITheme/prepare.py'),str(S)],check=True)
+ kernel_upgrade=R/'source-patches/pon-6.18.60-to-6.18.66.patch'
+ assert sha(kernel_upgrade)==meta['kernel_upgrade_sha256'],'Kernel upgrade input drift'
+ subprocess.run(['git','apply','--check',str(kernel_upgrade)],cwd=S,check=True)
+ subprocess.run(['git','apply',str(kernel_upgrade)],cwd=S,check=True)
 else:
  for rel,h in pins_at_source().items():assert sha(S/rel)==h,'Prepared package drift '+rel
  for f in (P/'kernel-patches').glob('*.patch'):assert sha(S/'target/linux/airoha/patches-6.18'/f.name)==sha(f)
@@ -89,7 +93,7 @@ else:
  assert not {'pbr','luci-app-pbr','luci-app-airoha-npu','ppp-multilink'}&selected
  info=(S/'tmp/.packageinfo').read_text()
  b=next(x for x in info.split('\n\n') if re.search(r'^Package: kmod-airoha-xpon$',x,re.M))
- assert re.search(r'^Version: (?:6\.18\.60|<LINUX_VERSION>)-r68$',b,re.M),b[:400]
+ assert re.search(r'^Version: (?:6\.18\.66|<LINUX_VERSION>)-r68$',b,re.M),b[:400]
  assert json.loads((S/'files/etc/refresh1128-source.json').read_text())==meta
- subprocess.run([sys.executable,str(R/'UITheme/prepare.py'),str(S),'--check'],check=True)
+ subprocess.run([sys.executable,str(R/'UITheme/prepare.py'),str(S),'--check','--kernel-patchlevel','66'],check=True)
  print('PASS refreshed source closure, exact pins, preserved R68/MWAN4 and Argon fallback')
