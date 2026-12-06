@@ -1,8 +1,8 @@
-name: XG2010G 6.18.66 R68 network and Naoki UI refresh
-run-name: XG2010G 6.18.66 R68 + MWAN4 Chinese + Naoki UI + reviewed network refresh
+name: XG2010G 6.18.66 R68 wired forwarding refresh
+run-name: XG2010G 6.18.66 R68 + MWAN4 Chinese + Naoki UI + wired QDMA and flow fixes
 on:
   push:
-    branches: [work/xg2010g-native66-r68-20261204]
+    branches: [work/xg2010g-native66-wired-20261207]
   workflow_dispatch:
 permissions:
   contents: read
@@ -73,6 +73,7 @@ jobs:
           python3 Native60/replay.py /workdir/openwrt /workdir/patch-review
           python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/npu-helper-tests.json
           python3 scripts/check-rtl826x.py --kernel /workdir/patch-review/linux-6.18.66 --prepared-source-manifest Native60/prepared-sources.json
+          python3 Refresh1128/test-wired-offload.py /workdir/patch-review/linux-6.18.66
           python3 Refresh1128/test-phy-status.py /workdir/patch-review/linux-6.18.66 --report /workdir/patch-review/phy-status-tests.json
       - uses: actions/cache@v4
         with:
@@ -110,7 +111,7 @@ jobs:
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.66-R68-${{ matrix.routing }}-NaokiUI-20261204-${{ github.sha }}
+          name: XG2010G-6.18.66-R68-${{ matrix.routing }}-NaokiUI-wired-20261207-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure

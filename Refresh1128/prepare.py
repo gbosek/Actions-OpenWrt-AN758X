@@ -58,7 +58,7 @@ if not a.check:
   t+=('CONFIG_PACKAGE_'+n+'=y\n') if n in enabled else '# CONFIG_PACKAGE_'+n+' is not set\n'
  t=re.sub(r'^(?:CONFIG_KERNEL_PERF_EVENTS=.*|# CONFIG_KERNEL_PERF_EVENTS is not set)\n?','',t,flags=re.M)
  t+='CONFIG_KERNEL_PERF_EVENTS=y\n'
- t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$','CONFIG_VERSION_NUMBER="2026.12.04-native66-r68-naokiui-mwan4"',t,flags=re.M);cfg.write_text(t)
+ t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$','CONFIG_VERSION_NUMBER="2026.12.07-native66-r68-wired-mwan4"',t,flags=re.M);cfg.write_text(t)
  etc=S/'files/etc';etc.mkdir(parents=True,exist_ok=True)
  (etc/'refresh1128-source.json').write_bytes((P/'source.json').read_bytes())
  (etc/'phy-rtl826x-source.json').write_bytes((R/'PHY-RTL826X-SOURCE.json').read_bytes())

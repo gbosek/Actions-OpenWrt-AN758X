@@ -24,7 +24,7 @@ replace={'luci-app-airoha-npu':'luci-app-naoki66-overview','luci-i18n-airoha-npu
 baseline={replace.get(n,aliases.get(n,n)) for n in re.findall(r'^(\S+) - ',(R/'StableRefresh/baseline.manifest').read_text()+(R/'StableRefresh/current-installed.manifest').read_text(),re.M)}-{'kernel','luci-app-argon-config'}
 assert not baseline-actual,'Full-baseline component missing: '+str(sorted(baseline-actual))
 meta=json.loads((P/'source.json').read_text())
-versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19','kmod-airoha-xpon':'6.18.66-r68','airoha-pond':'0.3.0-r2','airoha-ponctl':'0.2.0-r1','luci-theme-argon':'3.1.3-r20261106','luci-theme-naoki66':'0.2.0-r101','firewall4':'2026.11.08~3722eadc-r112801'}
+versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19','kmod-airoha-xpon':'6.18.66-r68','airoha-pond':'0.3.0-r2','airoha-ponctl':'0.2.0-r1','luci-theme-argon':'3.1.3-r20261106','luci-theme-naoki66':'0.2.0-r101','firewall4':'2026.11.08~3722eadc-r112802'}
 versions|={'netifd':'2026.11.23~bd6f4d48-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r14','ubus':'2026.11.23~faa929a7-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
 versions.update(refreshed_abi.values())
 for n,v in versions.items():assert pkgs.get(n)==v,(n,pkgs.get(n),v)
@@ -58,9 +58,10 @@ assert re.search(r'option\s+dest_port\s+546\b',dhcpv6) and 'dest_ip' not in dhcp
 assert (root/'etc/capabilities/dnsmasq.json').read_bytes()==(S/'package/network/services/dnsmasq/files/dnsmasq.capabilities').read_bytes()
 assert fw.count('check_bridge_flowtable: function')==1
 assert fw.count('for (let device in to_array(zone.device))')==1
+assert fw.count('function device_is_l3_tun(')==1 and 'nft_try_hw_offload(hw_devices)' in fw
 assert 'related_l3devs' in fw and 'nft_try_fullcone' in fw and 'this.state.defaults.fullcone6' in fw
 assert rules.count('table bridge fw4 {')==1 and 'flowtable fb {' in rules and 'flowtable ft {' in rules
-assert '2026.12.04-native66-r68-naokiui-mwan4' in (root/'etc/openwrt_release').read_text()
+assert '2026.12.07-native66-r68-wired-mwan4' in (root/'etc/openwrt_release').read_text()
 assert json.loads((root/'etc/refresh1128-source.json').read_text())==meta
 assert json.loads((root/'etc/native60-source.json').read_text())==json.loads((R/'Native60/source.json').read_text())|{'variant':'mwan4'}
 assert '/luci-static/naoki66' in (root/'etc/uci-defaults/zz-naoki66-ui').read_text()

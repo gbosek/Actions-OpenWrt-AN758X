@@ -1,0 +1,92 @@
+Subject: [PATCH] netfilter: preserve L3 headers during Airoha bridge offload
+
+Carry explicit bridge provenance to the PPE so an IP flow key does not
+make a bridge forward count as a routing hop. Preserve the IPv6 source
+MAC selector on bridge rules without overwriting the session ID.
+
+Adapted from wuziwei/ponwrt-AN7581 951-01, 951-02 and the wired part of 996
+at 0fb02ce321ec5f3f438a72692541cc0f23101b16.
+
+diff --git a/drivers/net/ethernet/airoha/airoha_ppe.c b/drivers/net/ethernet/airoha/airoha_ppe.c
+index 678c30d..892ff99 100644
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -1361,6 +1361,19 @@ out:
+ 	return dev;
+ }
+ 
++static void airoha_ppe_preserve_bridge_headers(struct airoha_foe_entry *hwe,
++					       bool bridge_rule, int type)
++{
++	if (bridge_rule || type == PPE_PKT_TYPE_BRIDGE)
++		hwe->ib1 &= ~AIROHA_FOE_IB1_BIND_TTL;
++
++	if (bridge_rule && type == PPE_PKT_TYPE_IPV6_ROUTE_5T) {
++		/* Select "keep ingress SMAC", retaining the PPPoE SID. */
++		hwe->ipv6.l2.src_mac_hi &= ~AIROHA_FOE_MAC_SMAC_ID;
++		hwe->ipv6.l2.src_mac_hi |= FIELD_PREP(AIROHA_FOE_MAC_SMAC_ID, 0xf);
++	}
++}
++
+ static int airoha_ppe_flow_offload_replace(struct airoha_eth *eth,
+ 					   struct flow_cls_offload *f)
+ {
+@@ -1497,6 +1510,8 @@ static int airoha_ppe_flow_offload_replace(struct airoha_eth *eth,
+ 		return err;
+ 	}
+ 
++	airoha_ppe_preserve_bridge_headers(&hwe, rule->is_bridge, offload_type);
++
+ 	if (flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_PORTS)) {
+ 		struct flow_match_ports ports;
+ 
+diff --git a/include/net/flow_offload.h b/include/net/flow_offload.h
+index 596ab97..6a19e5c 100644
+--- a/include/net/flow_offload.h
++++ b/include/net/flow_offload.h
+@@ -438,6 +438,8 @@ flow_action_basic_hw_stats_check(const struct flow_action *action,
+ 
+ struct flow_rule {
+ 	struct flow_match	match;
++	/* L2 forwarding, even when the flow key is an IP tuple. */
++	bool			is_bridge;
+ 	struct flow_action	action;
+ };
+ 
+diff --git a/net/netfilter/nf_flow_table_ip.c b/net/netfilter/nf_flow_table_ip.c
+index 6970806..5ed3757 100644
+--- a/net/netfilter/nf_flow_table_ip.c
++++ b/net/netfilter/nf_flow_table_ip.c
+@@ -422,7 +422,8 @@ static int nf_flow_offload_forward(struct nf_flowtable_ctx *ctx,
+ 				    FIELD_PREP(INET_DSCP_MASK,
+ 					       tuplehash->tuple.dscp));
+ 
+-	ip_decrease_ttl(iph);
++	if (flow_table->type->family != NFPROTO_BRIDGE)
++		ip_decrease_ttl(iph);
+ 	skb_clear_tstamp(skb);
+ 
+ 	/* As ip_forward() does for the packets the flow did not take. */
+@@ -724,7 +725,8 @@ static int nf_flow_offload_ipv6_forward(struct nf_flowtable_ctx *ctx,
+ 				    FIELD_PREP(INET_DSCP_MASK,
+ 					       tuplehash->tuple.dscp));
+ 
+-	ip6h->hop_limit--;
++	if (flow_table->type->family != NFPROTO_BRIDGE)
++		ip6h->hop_limit--;
+ 	skb_clear_tstamp(skb);
+ 
+ 	if (flow->priority)
+diff --git a/net/netfilter/nf_flow_table_offload.c b/net/netfilter/nf_flow_table_offload.c
+index ed6a1e0..587d37e 100644
+--- a/net/netfilter/nf_flow_table_offload.c
++++ b/net/netfilter/nf_flow_table_offload.c
+@@ -817,6 +817,8 @@ int nf_flow_rule_bridge(struct net *net, struct flow_offload *flow,
+ 			enum flow_offload_tuple_dir dir,
+ 			struct nf_flow_rule *flow_rule)
+ {
++	flow_rule->rule->is_bridge = true;
++
+ 	if (nf_flow_rule_route_common(net, flow, dir, flow_rule) < 0)
+ 		return -1;
+ 

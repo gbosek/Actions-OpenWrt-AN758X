@@ -1,0 +1,52 @@
+Subject: [PATCH] firewall4: omit L3 TUN devices from hardware flowtables
+
+Do not let an ARPHRD_NONE TUN prevent wired or PPPoE devices from being
+registered for hardware offload. Preserve software-only fallback and both
+WAN zone policies. Adapted from wuziwei/ponwrt-AN7581 fb86457f2d10.
+
+diff --git a/root/usr/share/ucode/fw4.uc b/root/usr/share/ucode/fw4.uc
+index 427f52f..baeb0cc 100644
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -475,6 +475,14 @@ function resolve_offload_port(devname, use_prefix) {
+ 	return [ devname, `${devname}.sta*` ];
+ }
+ 
++function device_is_l3_tun(devname) {
++	// nft device prefixes have no corresponding sysfs node.
++	if (index(devname, "*") >= 0)
++		return false;
++
++	return trim(fs.readfile('/sys/class/net/' + devname + '/type') ?? '') == '65534';
++}
++
+ function resolve_lower_devices(devstatus, devname, use_prefix) {
+ 	let dir = fs.opendir(`/sys/class/net/${devname}`);
+ 	let devs = [];
+@@ -616,8 +624,12 @@ return {
+ 
+ 		// the same devices serve a hardware flowtable: the software path
+ 		// takes the flows the hardware does not
+-		if (this.default_option("flow_offloading_hw") &&
+-		    length(devices) && !nft_try_hw_offload(devices)) {
++		if (this.default_option("flow_offloading_hw") && length(devices)) {
++			let hw_devices = filter(devices, dev => !device_is_l3_tun(dev));
++
++			if (length(hw_devices) && nft_try_hw_offload(hw_devices))
++				return hw_devices;
++
+ 			this.warn('Hardware flow offloading unavailable, falling back to software offloading');
+ 			this.state.defaults.flow_offloading_hw = false;
+ 		}
+@@ -676,7 +688,10 @@ return {
+ 			dir.close();
+ 		}
+ 
+-		return sort(uniq(bridge_devs));
++		bridge_devs = sort(uniq(bridge_devs));
++		return this.default_option("flow_offloading_hw")
++			? filter(bridge_devs, dev => !device_is_l3_tun(dev))
++			: bridge_devs;
+ 	},
+ 
+ 	read_state: function() {

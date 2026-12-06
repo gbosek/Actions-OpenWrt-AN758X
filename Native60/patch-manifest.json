@@ -2530,5 +2530,21 @@
   {
     "path": "target/linux/airoha/patches-6.18/967-nvmem-block-preserve-error-before-free.patch",
     "sha256": "f2a23be1fa90da6fd15a1a8bd3d67553c7a105c20f9494a363e03e9725b2112c"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/968-01-net-airoha-initialize-lan-sram-congestion.patch",
+    "sha256": "b606178006bca58f8ef34f2a6d98a929f9125f54e350824206d4ae95217849c3"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/968-02-net-airoha-initialize-wan-sram-congestion.patch",
+    "sha256": "8614970852bd8c4e17f77d0794d3f971f8dd57a2a59757932d7ffd5d263eab3e"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/969-net-airoha-preserve-bridge-ttl-and-ipv6-smac.patch",
+    "sha256": "e9a4b8133ab31a8a46bbcb2df0d555fa8340a1cb048774d2d977ee526df6c9f8"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/970-net-airoha-keep-local-ipv6-pppoe-out-of-l2-fallback.patch",
+    "sha256": "c763ea0972b3e8175e0f686c94a6f00b84acbc43c25f86207de00236827b8060"
   }
 ]

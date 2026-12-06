@@ -1,0 +1,69 @@
+Subject: [PATCH] net: airoha: keep local IPv6 PPPoE out of L2 fallback
+
+Keep exact PPE matches and the native bridge path. On an AN7581 wired
+IPv6 route entry miss, a locally addressed PPPoE session frame must not
+be committed against an unrelated L2 template. Leave it to Linux.
+
+Adapted from the L2 lookup concern in wuziwei/ponwrt-AN7581 931. This does
+not change counters, frame limits, ageing or the NPU programming path.
+
+diff --git a/drivers/net/ethernet/airoha/airoha_ppe.c b/drivers/net/ethernet/airoha/airoha_ppe.c
+index 892ff99..873be12 100644
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -1105,6 +1105,21 @@ commit:
+ 	return 0;
+ }
+ 
++static bool airoha_ppe_local_ipv6_pppoe(struct airoha_eth *eth,
++				       const struct sk_buff *skb, int type)
++{
++	if (!airoha_is_7581(eth) || skb->pkt_type != PACKET_HOST)
++		return false;
++
++	if (type != PPE_PKT_TYPE_IPV6_ROUTE_3T && type != PPE_PKT_TYPE_IPV6_ROUTE_5T)
++		return false;
++
++	/* The Ethernet header has already been pulled on the wired RX path. */
++	return __vlan_get_protocol_offset(skb, skb->protocol,
++					 skb_mac_offset(skb), NULL) ==
++	       htons(ETH_P_PPP_SES);
++}
++
+ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 					struct sk_buff *skb,
+ 					u32 hash, bool rx_wlan)
+@@ -1115,6 +1130,7 @@ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 	bool commit_done = false;
+ 	struct hlist_node *n;
+ 	u32 index, state;
++	int type;
+ 
+ 	spin_lock_bh(&ppe_lock);
+ 
+@@ -1126,10 +1142,9 @@ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 	if (state == AIROHA_FOE_STATE_BIND)
+ 		goto unlock;
+ 
++	type = FIELD_GET(AIROHA_FOE_IB1_BIND_PACKET_TYPE, hwe->ib1);
+ 	/* Native L2B uses its learned key, not an IPv4/L4 software hash bucket. */
+-	if (airoha_is_7581(ppe->eth) &&
+-	    FIELD_GET(AIROHA_FOE_IB1_BIND_PACKET_TYPE, hwe->ib1) ==
+-	    PPE_PKT_TYPE_BRIDGE)
++	if (airoha_is_7581(ppe->eth) && type == PPE_PKT_TYPE_BRIDGE)
+ 		goto l2_lookup;
+ 
+ 	index = airoha_ppe_foe_get_entry_hash(ppe, hwe);
+@@ -1154,6 +1169,12 @@ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 	if (commit_done)
+ 		goto unlock;
+ 
++	/* A PPPoE frame addressed to this device must use its exact routed
++	 * flow. On a miss let Linux receive it, preserving the session.
++	 */
++	if (!rx_wlan && airoha_ppe_local_ipv6_pppoe(ppe->eth, skb, type))
++		goto unlock;
++
+ l2_lookup:
+ 	airoha_ppe_foe_set_bridge_addrs(&br, eth_hdr(skb));
+ 	e = rhashtable_lookup_fast(&ppe->l2_flows, &br,
