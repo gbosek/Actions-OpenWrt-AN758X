@@ -120,21 +120,11 @@
     "previous_build_commit": "091032075f72275ce24e08e6767eb43d5684dc1a",
     "upstream": "wuziwei/ponwrt-AN7581",
     "upstream_commit": "0fb02ce321ec5f3f438a72692541cc0f23101b16",
-    "qdma": "AN7581 QDMA0 and QDMA1 with 16K SRAM descriptors, original distinct LAN and WAN profiles",
+    "qdma": "Restore the 0910320 QDMA initialization while investigating loss of Ethernet link",
     "bridge": "keep TTL and IPv6 hop limit in bridge fastpath; keep source MAC and PPPoE SID in bridged IPv6 PPE entries",
     "pppoe": "guard AN7581 wired, locally addressed IPv6 PPPoE lookup misses only",
     "fw4": "exclude concrete ARPHRD_NONE devices while building hardware flowtables; retain software fallback and existing WAN policy",
     "hardware_tested": false
-  },
-  "honk": {
-    "upstream_feed": "daeuniverse/openwrt-packages@2feceaca37f9f54754a95a574a86220f508854ac",
-    "core_tag": "v0.1.0-beta.7",
-    "asset": "honk-core-v0.1.0-beta.7-aarch64-unknown-linux-musl-full.tar.gz",
-    "archive_sha256": "27f7ec240766f0147f309dcd46393bb8a20c7661140523a202574d89309e398d",
-    "core_sha256": "6f1bd42a34cd853408b786f542ac8c07c3900d17c72f1bbc160bbf1e0c9355d4",
-    "kernel": "native eBPF with BTF from the same Linux 6.18.66 build",
-    "default": "disabled; no proxy nodes, no WAN hook and no preset user routing",
-    "flowtable_guard": "Conservative routed and bridge flowtable pause while Honk is active; no packet/conntrack mark changes"
   },
   "network_tuning": {
     "socket_rcv_cap": 16777216,
@@ -143,5 +133,11 @@
     "discovery": "LAN-only SSDP and WSD IPv4/IPv6 link-local multicast NOTRACK",
     "zram": "lzo-rle, 128 MiB default logical size, honors existing UCI size and algorithm",
     "fullcone": "disabled in the factory firewall configuration"
+  },
+  "boot_regression_triage": {
+    "reported_image": "8105d72aaaa71e86e94b8befaae74a1754c52942",
+    "qdma_reference": "091032075f72275ce24e08e6767eb43d5684dc1a",
+    "honk_and_added_ebpf": "removed; baseline networking BPF remains",
+    "root_cause": "unconfirmed; physical boot validation pending"
   }
 }

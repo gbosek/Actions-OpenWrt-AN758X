@@ -1,5 +1,5 @@
 {
-  "drivers/net/ethernet/airoha/airoha_eth.c": "e93f320bdec41e4c16148bfcc5558604f39b4115c456f7f616ec80e1386c3a44",
+  "drivers/net/ethernet/airoha/airoha_eth.c": "c9f4a05c862fbbcb43f9fe9369ca62ddd066005fcf109295b33d4e4581f21c05",
   "drivers/net/ethernet/airoha/airoha_ppe.c": "9a5631e98460eead3eefcb6ee7368f572c9210e592276fbf4503aa4ebaa38945",
   "drivers/net/ethernet/airoha/airoha_npu.c": "df6c47316321266c5042e446468f09f16fce1be057e02b146b2dc134506b58b6",
   "drivers/net/phy/realtek/realtek_main.c": "d1d5f2d3b8b2c43cadba9ba181295e6652942182b29b9baa8bb83ed2218ef495",
