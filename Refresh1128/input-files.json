@@ -110,6 +110,15 @@
   "network/package/system/rpcd/files/rpcd.init": "2a71c360ab2c42cb8e0dd99dd779b72c171a708d943da529f2d1d2a411d093e3",
   "network/package/system/ubus/Makefile": "e225e9823b91b60023cc7389a1b5ae5839b15b613140e8eb2e198769b812922d",
   "network/package/utils/ucode/Makefile": "5702c4e68e07ed5133f327b1035c82dc360511aa9fb3d8dacded177ac3ddf54d",
+  "packages/honk/Makefile": "ee7dacb4ac008c65d8d0f8e92bf18950161636ce8be9e1ac398181f99f0b478e",
+  "packages/honk/files/config.dae": "8abfac38712efeb7bdd400e6806a1716562fbac842557671eb5e4061e8023ae0",
+  "packages/honk/files/honk.config": "1f714abeec088943449a330310e4f467986c7b0a06c5bc927e168361b8b11f83",
+  "packages/honk/files/honk.init": "a62bb671cb900b52c7e1f822eb9c1c6971564fac78aac7b404a799e0e9aeb227",
+  "packages/luci-app-honk/Makefile": "e3f9b9c4d749e232eca3b7ca797e411029d6ac4d469b5ca60b37a7270a7e4e47",
+  "packages/luci-app-honk/htdocs/luci-static/resources/honk/nativeapi.js": "e111479963f95fea49c0cdfc72ff977f1ad054ccddfef621b0c5493bf91f7fea",
+  "packages/luci-app-honk/htdocs/luci-static/resources/view/honk/main.js": "060fad34591f5f7ebd3ce5736348790a3439904b229dfbe1c2e5e50288a07943",
+  "packages/luci-app-honk/root/usr/share/luci/menu.d/luci-app-honk.json": "83310620ffd15ddd9b548d9eb73194525c8e37b527a97ca50c7fdca710c42116",
+  "packages/luci-app-honk/root/usr/share/rpcd/acl.d/luci-app-honk.json": "6383f1a47b7b968d1a3b3e69892d9d4dc16779bf0759fb22fe614e91847677bd",
   "packages/luci-app-naoki66-overview/Makefile": "d11d54fa2617c9c594640a8d453833d093b17effc5c3f7ecd36a1814bb640e67",
   "packages/luci-app-naoki66-overview/root/etc/config/naoki66-overview": "f47ba98a15866c711ba2b27c903425def4de54f8d42c706f1a65f5f62d099295",
   "packages/luci-app-naoki66-overview/root/etc/init.d/naoki66-overview": "d3a0d7bb97c5988194dbc6f8fbea9df3edc9caf6a13cd92d501da985f308d9dd",
@@ -165,5 +174,11 @@
   "packages/luci-i18n-naoki66-overview-zh-cn/Makefile": "60aae0042646af8cba80648f12ad9aa676f9c1998ac3cbf170898d5519bb0e01",
   "packages/luci-i18n-naoki66-overview-zh-cn/root/usr/lib/lua/luci/i18n/luci-app-naoki66-overview.zh-cn.lmo": "973a4bf9cb9b56799a409ca5f58bbf5be1d21c7f5b4830958983ed4b7dbf5765",
   "packages/luci-i18n-onu-zh-cn/Makefile": "974a7baf500273ea042f6a422ca2049aaf8ce0076472781125082355dde2d8e5",
-  "packages/luci-i18n-onu-zh-cn/root/usr/lib/lua/luci/i18n/onu.zh-cn.lmo": "3d802be6c454b6d2ff095e0c974ede680bea115d899d9bbb63bbd45a3994b06f"
+  "packages/luci-i18n-onu-zh-cn/root/usr/lib/lua/luci/i18n/onu.zh-cn.lmo": "3d802be6c454b6d2ff095e0c974ede680bea115d899d9bbb63bbd45a3994b06f",
+  "packages/luci-lib-daeuniverse/Makefile": "dc66b8b81ee95dc305a9c063f2e65b88b2e8963afb09de557e78c02a2680ad30",
+  "packages/luci-lib-daeuniverse/htdocs/luci-static/resources/daeuniverse/service.js": "d1b714b9c8ceb94f95d5b7dce55241c72a2aeb8031ac6738ea5846ec81095512",
+  "packages/luci-lib-daeuniverse/po/templates/daeuniverse.pot": "063339fde5fe3beb50af97f406e9b0aeab175e42d42932420dc8a3ed383ba06c",
+  "packages/luci-lib-daeuniverse/po/zh_Hans/daeuniverse.po": "5d5d2f7a1e1104473621dfc3e58d6550f5e100f1f2c73928feaf6e8a31203921",
+  "packages/luci-lib-daeuniverse/po/zh_Hant/daeuniverse.po": "ce408ec5464dc957e7a7dd1ab2fcfced0c706e0d6431f852d5277cb24a9543be",
+  "packages/luci-lib-daeuniverse/root/usr/libexec/daeuniverse-pkg": "9bca8f83db7675e121cf6f006c6763c51b18ef715704f7237ac40c7d580937c3"
 }

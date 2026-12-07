@@ -28,6 +28,16 @@ versions=meta['local_versions']|{'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19
 versions|={'netifd':'2026.11.23~bd6f4d48-r112801','nftables-json':'1.1.7-r1','libnftnl11':'1.3.2-r1','ppp':'2.5.5-r1','dnsmasq-full':'2.93-r14','ubus':'2026.11.23~faa929a7-r1','rpcd':'2026.10.28~469d7852-r1','ucode':'2026.10.28~dfc64d41-r1','uhttpd':'2026.11.05~93b05e0b-r1'}
 versions.update(refreshed_abi.values())
 for n,v in versions.items():assert pkgs.get(n)==v,(n,pkgs.get(n),v)
+for name in ('honk','luci-app-honk','luci-lib-daeuniverse'):
+ assert pkgs.get(name)=='0.1.0_beta7-r1',(name,pkgs.get(name))
+assert {'luci-i18n-daeuniverse-zh-cn','kmod-veth','kmod-sched-bpf','kmod-nft-queue','kmod-nfnetlink-queue','bpftool-minimal'}<=pkgs.keys()
+core=root/'usr/bin/honk-core'
+assert sha(core)==meta['honk']['core_sha256'] and core.stat().st_mode&0o111
+elf=core.read_bytes()[:20]
+assert elf[:6]==b'\x7fELF\x02\x01' and int.from_bytes(elf[18:20],'little')==183
+assert re.search(r"^\s*option enabled '0'$",(root/'etc/config/honk').read_text(),re.M)
+for name in ('etc/config/honk','etc/honk/config.dae','etc/init.d/honk','usr/share/luci/menu.d/luci-app-honk.json','usr/share/rpcd/acl.d/luci-app-honk.json'):
+ assert (root/name).is_file(),name
 assert pkgs.get('libudebug')=='2026.09.25~6726e98a',pkgs.get('libudebug')
 assert re.match(r'^6\.18\.66(?:[.~+-]|$)',pkgs.get('kernel',''))
 assert not {'luci-app-airoha-npu','luci-i18n-airoha-npu-zh-cn','pbr','luci-app-pbr','mwan3','luci-app-mwan3','ppp-multilink'}&pkgs.keys()
@@ -61,7 +71,7 @@ assert fw.count('for (let device in to_array(zone.device))')==1
 assert fw.count('function device_is_l3_tun(')==1 and 'nft_try_hw_offload(hw_devices)' in fw
 assert 'related_l3devs' in fw and 'nft_try_fullcone' in fw and 'this.state.defaults.fullcone6' in fw
 assert rules.count('table bridge fw4 {')==1 and 'flowtable fb {' in rules and 'flowtable ft {' in rules
-assert '2026.12.07-native66-r68-wired-mwan4' in (root/'etc/openwrt_release').read_text()
+assert '2026.12.07-native66-r68-wired-honk-mwan4' in (root/'etc/openwrt_release').read_text()
 assert json.loads((root/'etc/refresh1128-source.json').read_text())==meta
 assert json.loads((root/'etc/native60-source.json').read_text())==json.loads((R/'Native60/source.json').read_text())|{'variant':'mwan4'}
 assert '/luci-static/naoki66' in (root/'etc/uci-defaults/zz-naoki66-ui').read_text()

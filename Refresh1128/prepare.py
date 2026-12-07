@@ -51,14 +51,16 @@ if not a.check:
   subprocess.run(['patch','--forward','--batch','--fuzz=0','-p1','-i',str(P/'board-patches'/row['path'])],cwd=S,check=True)
   assert sha(target)==row['postimage_sha256'],'Unexpected board postimage '+row['target']
  cfg=S/'.config';t=cfg.read_text()
- enabled=[p.name for p in (P/'packages').iterdir()]+['luci-theme-naoki66','ucode-mod-nl80211','ucode-mod-rtnl','ucode-mod-fs','ucode-mod-uloop']
+ enabled=[p.name for p in (P/'packages').iterdir()]+['luci-i18n-daeuniverse-zh-cn','luci-theme-naoki66','ucode-mod-nl80211','ucode-mod-rtnl','ucode-mod-fs','ucode-mod-uloop']
  disabled=['luci-app-airoha-npu','luci-i18n-airoha-npu-zh-cn','pbr','luci-app-pbr','mwan3','luci-app-mwan3']
  for n in enabled+disabled:
   t=re.sub(r'^(?:CONFIG_PACKAGE_'+re.escape(n)+r'=.*|# CONFIG_PACKAGE_'+re.escape(n)+r' is not set)\n?','',t,flags=re.M)
   t+=('CONFIG_PACKAGE_'+n+'=y\n') if n in enabled else '# CONFIG_PACKAGE_'+n+' is not set\n'
- t=re.sub(r'^(?:CONFIG_KERNEL_PERF_EVENTS=.*|# CONFIG_KERNEL_PERF_EVENTS is not set)\n?','',t,flags=re.M)
- t+='CONFIG_KERNEL_PERF_EVENTS=y\n'
- t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$','CONFIG_VERSION_NUMBER="2026.12.07-native66-r68-wired-mwan4"',t,flags=re.M);cfg.write_text(t)
+ for symbol in ['PERF_EVENTS','DEBUG_INFO','DEBUG_INFO_REDUCED','DEBUG_INFO_BTF','BPF_EVENTS','KPROBES','CGROUP_BPF']:
+  key='CONFIG_KERNEL_'+symbol
+  t=re.sub(r'^(?:'+key+r'=.*|# '+key+r' is not set)\n?','',t,flags=re.M)
+  t+=('# '+key+' is not set\n') if symbol=='DEBUG_INFO_REDUCED' else key+'=y\n'
+ t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$','CONFIG_VERSION_NUMBER="2026.12.07-native66-r68-wired-honk-mwan4"',t,flags=re.M);cfg.write_text(t)
  etc=S/'files/etc';etc.mkdir(parents=True,exist_ok=True)
  (etc/'refresh1128-source.json').write_bytes((P/'source.json').read_bytes())
  (etc/'phy-rtl826x-source.json').write_bytes((R/'PHY-RTL826X-SOURCE.json').read_bytes())
@@ -83,7 +85,10 @@ else:
   if rel.startswith(('package/custom/luci-app-airoha-npu/','package/custom/luci-app-pon-status/')):continue
   assert sha(S/rel)==h,'Original custom package changed '+rel
  config=(S/'.config').read_text();selected=set(re.findall(r'^CONFIG_PACKAGE_([^=]+)=y$',config,re.M))
- assert 'CONFIG_KERNEL_PERF_EVENTS=y' in config.splitlines(),'Cortex-A53 PMU requires kernel performance events'
+ required_kernel={'PERF_EVENTS','DEBUG_INFO','DEBUG_INFO_BTF','BPF_EVENTS','KPROBES','CGROUP_BPF'}
+ assert {'CONFIG_KERNEL_'+symbol+'=y' for symbol in required_kernel}<=set(config.splitlines()),'Honk eBPF/CO-RE configuration incomplete'
+ assert '# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set' in config.splitlines()
+ assert {'honk','luci-app-honk','luci-lib-daeuniverse','luci-i18n-daeuniverse-zh-cn','kmod-sched-bpf','kmod-veth','kmod-nft-queue','kmod-nfnetlink-queue','bpftool-minimal'}<=selected
  selected.update(set(re.findall(r'^CONFIG_MODULE_DEFAULT_([^=]+)=y$',config,re.M))&set(re.findall(r'^CONFIG_PACKAGE_([^=]+)=m$',config,re.M)))
  aliases=json.loads((P/'baseline-symbols.json').read_text())
  replacements={'luci-app-airoha-npu':'luci-app-naoki66-overview','luci-i18n-airoha-npu-zh-cn':'luci-i18n-naoki66-overview-zh-cn'}

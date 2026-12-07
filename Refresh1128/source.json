@@ -125,5 +125,14 @@
     "pppoe": "guard AN7581 wired, locally addressed IPv6 PPPoE lookup misses only",
     "fw4": "exclude concrete ARPHRD_NONE devices while building hardware flowtables; retain software fallback and existing WAN policy",
     "hardware_tested": false
+  },
+  "honk": {
+    "upstream_feed": "daeuniverse/openwrt-packages@2feceaca37f9f54754a95a574a86220f508854ac",
+    "core_tag": "v0.1.0-beta.7",
+    "asset": "honk-core-v0.1.0-beta.7-aarch64-unknown-linux-musl-full.tar.gz",
+    "archive_sha256": "27f7ec240766f0147f309dcd46393bb8a20c7661140523a202574d89309e398d",
+    "core_sha256": "6f1bd42a34cd853408b786f542ac8c07c3900d17c72f1bbc160bbf1e0c9355d4",
+    "kernel": "native eBPF with BTF from the same Linux 6.18.66 build",
+    "default": "disabled; no proxy nodes, no WAN hook and no preset user routing"
   }
 }
