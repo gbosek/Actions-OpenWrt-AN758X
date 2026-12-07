@@ -1,0 +1,11 @@
+#!/bin/sh
+
+section='system.@system[0]'
+uci -q get "$section" >/dev/null || exit 1
+if ! uci -q get "$section.zram_size_mb" >/dev/null; then
+	uci -q set "$section.zram_size_mb=128" || exit 1
+fi
+if ! uci -q get "$section.zram_comp_algo" >/dev/null; then
+	uci -q set "$section.zram_comp_algo=lzo-rle" || exit 1
+fi
+uci -q commit system

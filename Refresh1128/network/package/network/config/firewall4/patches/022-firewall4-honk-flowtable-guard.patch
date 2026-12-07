@@ -1,0 +1,40 @@
+Subject: [PATCH] firewall4: guard the Honk datapath and default FullCone off
+
+When Honk is running, remove the normal routed and bridge flowtables
+in the same nft transaction as the firewall reload. A transient packet
+mark is insufficient to decide whether a proxied flow may bypass TC.
+Keep the UCI settings for normal forwarding and preserve all firewall
+rules outside flowtable creation and admission. Disable FullCone in the
+factory configuration only.
+
+--- a/root/etc/config/firewall
++++ b/root/etc/config/firewall
+@@ -5,7 +5,7 @@
+ 	option forward		REJECT
+ 	option flow_offloading	1
+ 	option flow_offloading_hw	1
+-	option fullcone		1
++	option fullcone		0
+ 	option fullcone6	0
+ 
+ config zone
+--- a/root/usr/share/firewall4/templates/ruleset.uc
++++ b/root/usr/share/firewall4/templates/ruleset.uc
+@@ -1,5 +1,7 @@
+ {%
+-	let flowtable_devices = fw4.resolve_offload_devices();
++	import { access } from "fs";
++	let honk_guard = access("/var/run/honk-ppe-gate");
++	let flowtable_devices = honk_guard ? [] : fw4.resolve_offload_devices();
+ 	let available_helpers = filter(fw4.helpers(), h => h.available);
+ 	let defined_ipsets = fw4.ipsets();
+ 	let zones_with_limits = filter(fw4.zones(), z => z.log_limit);
+@@ -493,7 +495,7 @@
+ delete flowtable bridge fw4 fb
+ {% endif %}
+ 
+-{% let bridge_devices = fw4.resolve_bridge_devices(flowtable_devices); %}
++{% let bridge_devices = honk_guard ? [] : fw4.resolve_bridge_devices(flowtable_devices); %}
+ {% if (length(bridge_devices) > 0): %}
+ table bridge fw4 {
+ 	#

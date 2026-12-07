@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=honk
 PKG_VERSION:=0.1.0_beta7
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_SOURCE:=honk-core-v0.1.0-beta.7-aarch64-unknown-linux-musl-full.tar.gz
 PKG_SOURCE_URL:=https://github.com/daeuniverse/honk/releases/download/v0.1.0-beta.7/
@@ -24,7 +24,7 @@ define Package/honk
   URL:=https://github.com/daeuniverse/honk
   DEPENDS:=@TARGET_airoha_an7581 +kmod-veth +kmod-sched-core \
 	+kmod-sched-bpf +kmod-nft-core +kmod-nft-queue +kmod-nfnetlink-queue \
-	+kmod-nf-conntrack +bpftool-minimal +v2ray-geoip +v2ray-geosite
+	+kmod-nf-conntrack +firewall4 +bpftool-minimal +v2ray-geoip +v2ray-geosite
 endef
 
 define Package/honk/conffiles
@@ -45,6 +45,8 @@ define Package/honk/install
 	$(INSTALL_DIR) $(1)/usr/bin $(1)/etc/init.d $(1)/etc/config $(1)/etc/honk
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/honk-core $(1)/usr/bin/honk-core
 	$(INSTALL_BIN) ./files/honk.init $(1)/etc/init.d/honk
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) ./files/honk-ppe-gate.sh $(1)/usr/libexec/honk-ppe-gate.sh
 	$(INSTALL_CONF) ./files/honk.config $(1)/etc/config/honk
 	$(INSTALL_CONF) ./files/config.dae $(1)/etc/honk/config.dae
 	$(INSTALL_DIR) $(1)/usr/share/licenses/honk $(1)/usr/share/honk $(1)/lib/upgrade/keep.d

@@ -1,0 +1,2 @@
+oifname "br-lan" ip daddr 239.255.255.250 udp dport { 1900, 3702 } notrack
+oifname "br-lan" ip6 daddr ff02::c udp dport { 1900, 3702 } notrack

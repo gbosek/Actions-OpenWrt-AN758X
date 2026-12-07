@@ -1,5 +1,5 @@
 name: XG2010G 6.18.66 R68 wired forwarding refresh
-run-name: XG2010G 6.18.66 R68 + MWAN4 Chinese + Naoki UI + wired forwarding + Honk eBPF
+run-name: XG2010G 6.18.66 R68 + MWAN4 Chinese + Naoki UI + wired forwarding + Honk eBPF + 16 MiB
 on:
   push:
     branches: [work/xg2010g-native66-wired-20261207]
@@ -111,7 +111,7 @@ jobs:
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.66-R68-${{ matrix.routing }}-NaokiUI-wired-Honk-20261207-${{ github.sha }}
+          name: XG2010G-6.18.66-R68-${{ matrix.routing }}-NaokiUI-Honk-Net16-20261207-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure

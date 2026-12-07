@@ -133,6 +133,15 @@
     "archive_sha256": "27f7ec240766f0147f309dcd46393bb8a20c7661140523a202574d89309e398d",
     "core_sha256": "6f1bd42a34cd853408b786f542ac8c07c3900d17c72f1bbc160bbf1e0c9355d4",
     "kernel": "native eBPF with BTF from the same Linux 6.18.66 build",
-    "default": "disabled; no proxy nodes, no WAN hook and no preset user routing"
+    "default": "disabled; no proxy nodes, no WAN hook and no preset user routing",
+    "flowtable_guard": "Conservative routed and bridge flowtable pause while Honk is active; no packet/conntrack mark changes"
+  },
+  "network_tuning": {
+    "socket_rcv_cap": 16777216,
+    "socket_snd_cap": 16777216,
+    "rx_backlog_packets": 16384,
+    "discovery": "LAN-only SSDP and WSD IPv4/IPv6 link-local multicast NOTRACK",
+    "zram": "lzo-rle, 128 MiB default logical size, honors existing UCI size and algorithm",
+    "fullcone": "disabled in the factory firewall configuration"
   }
 }
