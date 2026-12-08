@@ -44,9 +44,20 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  subprocess.run([unpack,'-no-progress','-d',str(root),'-excludes',str(sq),'dev'],check=True,stdout=subprocess.DEVNULL)
  subprocess.run([sys.executable,str(P/'Native60/check-image.py'),str(S),'--root',str(root)],check=True)
  required=['usr/libexec/rpcd/luci.airoha_npu','www/luci-static/resources/view/airoha_npu/status.js','www/luci-static/resources/view/status/include/29a_pon.js','lib/firmware/rtl8261n.bin','lib/modules/6.18.60/realtek.ko','etc/native60-source.json']
- required += ['etc/uci-defaults/99-native60','etc/phy-rtl826x-source.json']
+ tuning='etc/sysctl.d/90-xg2010g-network.conf'
+ required += ['etc/uci-defaults/99-native60','etc/phy-rtl826x-source.json',tuning]
  hashes={n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in required}
- assert json.loads((root/'etc/native60-source.json').read_text())==(json.loads((P/'Native60/source.json').read_text())|{'variant':os.environ['ROUTING_VARIANT']}),'Image component pins differ from expected build source'
+ source_meta=json.loads((P/'Native60/source.json').read_text())
+ assert json.loads((root/'etc/native60-source.json').read_text())==(source_meta|{'variant':os.environ['ROUTING_VARIANT']}),'Image component pins differ from expected build source'
+ assert (root/tuning).read_bytes()==(P/'files'/tuning).read_bytes(),'Network tuning file drift'
+ expected_sysctl=source_meta['wired_refresh']['sysctl']
+ effective_sysctl={}
+ for conf in [*sorted((root/'etc/sysctl.d').glob('*.conf')),root/'etc/sysctl.conf']:
+  if not conf.is_file():continue
+  for line in conf.read_text().splitlines():
+   key,separator,value=line.partition('#')[0].partition('=')
+   if separator and key.strip() in expected_sysctl:effective_sysctl[key.strip()]=int(value.strip())
+ assert effective_sysctl==expected_sysctl,'Effective network tuning differs from requested values'
  baseline=(root/'etc/uci-defaults/99-native60').read_text()
  assert 'omcproxy' not in baseline and 'ra-refresh' not in baseline
  view=(root/required[1]).read_text();assert 'require view' in view;assert "if (eth === '00:00:00:00:00:00->00:00:00:00:00:00')" not in view

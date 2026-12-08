@@ -2,6 +2,20 @@
   "base_commit": "4ba2d790ffb7d8b9faacb97b9fec93e659dfa267",
   "kernel": "6.18.60",
   "cpu_max_mhz": 1200,
+  "wired_refresh": {
+    "boot_verified_base": "6b47fd42c6bc2aa7b0461748fa714f1c18bca563",
+    "upstream_repository": "wuziwei/ponwrt-AN7581",
+    "upstream_commit": "4fb6178341fe6df21d1ce2c3a98c66156a4e4e08",
+    "adapted_patches": {
+      "969-net-airoha-preserve-bridge-ttl-and-ipv6-smac.patch": ["951-01", "951-02", "996 wired bridge source MAC"],
+      "970-net-airoha-keep-local-ipv6-pppoe-out-of-l2-fallback.patch": ["931 L2 fallback"]
+    },
+    "sysctl": {
+      "net.core.rmem_max": 16777216,
+      "net.core.wmem_max": 16777216,
+      "net.core.netdev_max_backlog": 16384
+    }
+  },
   "openwrt_review_commit": "593608fbdae92beb861b3a29ec41644053240d36",
   "thermal_patches": [
     {

@@ -20,7 +20,7 @@ with (D/'replay.log').open('w') as log:
    log.write(str(f)+'\n'+r.stdout+r.stderr);log.flush()
    assert r.returncode==0 and 'Assuming -R' not in r.stdout,(f.name,r.stdout,r.stderr)
    rows.append({'path':str(f.relative_to(S)),'sha256':digest(f)})
-keys=['drivers/net/ethernet/airoha/airoha_eth.c','drivers/net/ethernet/airoha/airoha_ppe.c','drivers/net/ethernet/airoha/airoha_npu.c','drivers/net/phy/realtek/realtek_main.c','drivers/thermal/airoha_thermal.c','net/netfilter/nft_flow_offload.c','net/netfilter/nf_flow_table_core.c','net/bridge/br.c']
+keys=['drivers/net/ethernet/airoha/airoha_eth.c','drivers/net/ethernet/airoha/airoha_ppe.c','drivers/net/ethernet/airoha/airoha_npu.c','drivers/net/phy/realtek/realtek_main.c','drivers/thermal/airoha_thermal.c','net/netfilter/nft_flow_offload.c','net/netfilter/nf_flow_table_core.c','net/bridge/br.c','include/net/flow_offload.h','net/netfilter/nf_flow_table_ip.c','net/netfilter/nf_flow_table_offload.c']
 hashes={n:digest(K/n) for n in keys}
 for name,obj in [('patch-manifest.json',rows),('prepared-sources.json',hashes)]:
  f=P/name

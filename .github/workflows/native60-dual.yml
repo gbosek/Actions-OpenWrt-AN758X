@@ -1,8 +1,8 @@
-name: XG2010G native60 selective NPU
-run-name: XG2010G 6.18.60 - selective NAOKI NPU - original platform and R68
+name: XG2010G native60 wired PPE
+run-name: XG2010G 6.18.60 R68 + MWAN4 + wired PPE + 16 MiB
 on:
   push:
-    branches: [work/xg2010g-native60-npu-only-20261116]
+    branches: [work/xg2010g-native60-wired-20261209]
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,6 +66,7 @@ jobs:
           curl --fail --location --retry 3 https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.60.tar.xz -o /workdir/openwrt/dl/linux-6.18.60.tar.xz
           python3 Native60/replay.py /workdir/openwrt /workdir/patch-review
           python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/npu-helper-tests.json
+          python3 Native60/tests/wired-offload-test.py /workdir/patch-review/linux-6.18.60
       - uses: actions/cache@v4
         with:
           path: /workdir/openwrt/dl
@@ -91,7 +92,7 @@ jobs:
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.60-${{ matrix.routing }}-npu-20261116-${{ github.sha }}
+          name: XG2010G-6.18.60-${{ matrix.routing }}-wired-20261209-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure
