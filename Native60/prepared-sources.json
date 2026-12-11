@@ -1,6 +1,7 @@
 {
-  "drivers/net/ethernet/airoha/airoha_eth.c": "c9f4a05c862fbbcb43f9fe9369ca62ddd066005fcf109295b33d4e4581f21c05",
-  "drivers/net/ethernet/airoha/airoha_ppe.c": "9a5631e98460eead3eefcb6ee7368f572c9210e592276fbf4503aa4ebaa38945",
+  "drivers/net/ethernet/airoha/airoha_eth.c": "25a18135bc17e9bcadb3f423587cc4df39753421cc3a0ba2581585ae983aa2a0",
+  "drivers/net/ethernet/airoha/airoha_regs.h": "31c2f35ea610260a87c24e1bb5085bc51dd6f8aa8215b26a2a0c3cb516c02072",
+  "drivers/net/ethernet/airoha/airoha_ppe.c": "7ebeafc7eba49ca6fdcbafbbcb48fedb27f6c6dadc084b93f5d5199e26c79b83",
   "drivers/net/ethernet/airoha/airoha_npu.c": "df6c47316321266c5042e446468f09f16fce1be057e02b146b2dc134506b58b6",
   "drivers/net/phy/realtek/realtek_main.c": "092738b7942adb98eb5bc629ef4d600847c1f87e936d1334d21dd2cb56c66391",
   "drivers/thermal/airoha_thermal.c": "92742c64292dcba5568bf4bc25b249a26641ce51dd7814d2e41ef563ef822bea",

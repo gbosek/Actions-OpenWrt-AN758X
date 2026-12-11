@@ -2,6 +2,15 @@
   "base_commit": "4ba2d790ffb7d8b9faacb97b9fec93e659dfa267",
   "kernel": "6.18.60",
   "cpu_max_mhz": 1200,
+  "wuziwei_998": {
+    "base_image_commit": "cf6ffe15683d3346694e3456717d259cdadee7db",
+    "upstream_repository": "wuziwei/ponwrt-AN7581",
+    "upstream_commit": "8b169e36c40efb081306f1558d7341ba5d55f616",
+    "upstream_release": "v2026.12.10-1822",
+    "kernel_patches": ["947 LAN", "996 wired IPv6 SMAC", "997 PPE MTU and UPDMEM", "998-01 wired LAN", "998-02", "998-03"],
+    "pon_driver": "R68",
+    "hardware_tested": false
+  },
   "wired_refresh": {
     "boot_verified_base": "6b47fd42c6bc2aa7b0461748fa714f1c18bca563",
     "upstream_repository": "wuziwei/ponwrt-AN7581",

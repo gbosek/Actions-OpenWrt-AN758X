@@ -2538,5 +2538,29 @@
   {
     "path": "target/linux/airoha/patches-6.18/970-net-airoha-keep-local-ipv6-pppoe-out-of-l2-fallback.patch",
     "sha256": "4ca6d55b90651cb5f42de9055d794165c3008338e1034d535e1fd6760b7beb8a"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/995-01-net-airoha-init-lan-sram-congestion.patch",
+    "sha256": "8a8bdea8f3b0f13b14d4f85bfc70e2bbb3a783769125384f354567db41709380"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/996-net-airoha-sync-routed-ipv6-smac.patch",
+    "sha256": "47de2cef14bcf4521cd59cf12f5116ed8077f9fec0289a9db06a800041f219d0"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/997-net-airoha-ppe-sync-mtu-and-updmem-across-all-ppes.patch",
+    "sha256": "9768f5a481043c1e5b57674814c310d656dc35159208ce4e052a1c6bbefe5643"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/998-01-net-airoha-disable-an7581-lan-fastpath.patch",
+    "sha256": "7a6d4557451f13ee8b5d2e066ff7aa6d580384bdb7efd724d804e59562e99e2f"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/998-02-net-airoha-reset-cached-state-before-rebinding-flow.patch",
+    "sha256": "f8bf5ff7902be78d5eddb8c43bdb3d76473bb2bd3109c53fecba1aa1f0996af6"
+  },
+  {
+    "path": "target/linux/airoha/patches-6.18/998-03-net-airoha-enable-an7581-qdma0-sram-wred.patch",
+    "sha256": "80ef176b80a95730b38d0486708bcafb8d2669df90c8a114c2f82d7f62f22961"
   }
 ]

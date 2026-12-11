@@ -1,8 +1,8 @@
-name: XG2010G native60 wired PPE
-run-name: XG2010G 6.18.60 R68 + MWAN4 + wired PPE + 16 MiB
+name: XG2010G native60 wired PPE 998
+run-name: XG2010G 6.18.60 R68 + MWAN4 + Wuziwei PPE 998
 on:
   push:
-    branches: [work/xg2010g-native60-wired-20261209]
+    branches: [work/xg2010g-native60-wuziwei-998-20261211]
   workflow_dispatch:
 permissions:
   contents: read
@@ -92,7 +92,7 @@ jobs:
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.60-${{ matrix.routing }}-wired-20261209-${{ github.sha }}
+          name: XG2010G-6.18.60-${{ matrix.routing }}-wired-998-20261211-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure

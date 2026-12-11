@@ -12,6 +12,7 @@ if v=='pbr':omit|={'mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn'}
 assert not baseline-omit-pkgs.keys(),sorted(baseline-omit-pkgs.keys())
 expected={'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19'} if v=='mwan4' else {'pbr':'1.2.4-r2','luci-app-pbr':'1.2.4-r2'}
 expected|={'luci-app-airoha-npu':'2.0.0-r901','luci-app-pon-status':'0.1.0-r13','luci-theme-argon':'3.1.3-r20261106'}
+expected['kmod-airoha-xpon']='6.18.60-r68'
 for n,ver in expected.items():assert pkgs.get(n)==ver,(n,pkgs.get(n),ver)
 for n in (['pbr','luci-app-pbr'] if v=='mwan4' else ['mwan4','luci-app-mwan4']):assert n not in pkgs,n
 assert re.match(r'^6\.18\.60(?:[.~+-]|$)',pkgs.get('kernel',''))

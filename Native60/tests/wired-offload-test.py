@@ -26,6 +26,26 @@ def main():
     assert 'type == PPE_PKT_TYPE_BRIDGE)\n\t\tgoto l2_lookup;' in insertion
     replace = function(ppe, 'airoha_ppe_flow_offload_replace')
     assert 'airoha_ppe_preserve_bridge_headers(&hwe, rule->is_bridge, offload_type);' in replace
+    assert '&egress_dev, rule->is_bridge);' in replace
+    rebind = insertion.index('e->data.ib1 &= ~AIROHA_FOE_IB1_BIND_STATE;')
+    assert rebind < insertion.index('airoha_ppe_foe_commit_entry(ppe, &e->data', rebind)
+    assert 'AIROHA_FOE_STATE_BIND' in insertion[rebind:insertion.index('commit_done = true;', rebind)]
+    prepare = function(ppe, 'airoha_ppe_foe_entry_prepare')
+    assert 'if (!airoha_is_7581(eth) && airoha_is_lan_gdm_dev(dev))' in prepare
+    assert 'if (!is_bridge && type != PPE_PKT_TYPE_BRIDGE)' in prepare
+    mtu = ppe.split('void airoha_ppe_set_mtu(', 1)[1].split('\n}', 1)[0]
+    mac = ppe.split('void airoha_ppe_init_upd_mem(', 1)[1].split('\n}', 1)[0]
+    assert 'mtu += PPPOE_SES_HLEN;' in mtu
+    assert 'i < eth->soc->num_ppe' in mtu and 'REG_PPE_MTU(i, index)' in mtu
+    assert 'i < eth->soc->num_ppe' in mac and 'REG_UPDMEM_DATA(i)' in mac
+
+    eth = (kernel / 'drivers/net/ethernet/airoha/airoha_eth.c').read_text()
+    wred = function(eth, 'airoha_qdma_init_lan_sram_congestion')
+    assert 'qdma != &qdma->eth->qdma[0]' in wred
+    guard = wred.index('FIELD_PREP(HW_FWD_DESC_NUM_MASK, 0x4000)')
+    first_write = wred.index('airoha_qdma_wr')
+    assert guard < first_write
+    assert wred.index('REG_TXQ_WRED_NORM_CFG') < wred.index('TXQ_CNGST_WRED_EN')
 
     ip = (kernel / 'net/netfilter/nf_flow_table_ip.c').read_text()
     for statement in ('ip_decrease_ttl(iph);', 'ip6h->hop_limit--;'):
@@ -38,7 +58,7 @@ def main():
         subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Werror',
                         str(source), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-    print('PASS bridge TTL and IPv6 SMAC/SID, exact-match priority and wired PPPoE fallback scope')
+    print('PASS bridge handling, routed IPv6 MAC/MTU, exact-match rebind and guarded QDMA0 WRED')
 
 
 FIXTURE = r'''
