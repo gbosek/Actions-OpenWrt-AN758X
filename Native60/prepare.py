@@ -56,7 +56,7 @@ if not a.check:
   cfg=packages/'mwan4/files/etc/config/mwan4';t=cfg.read_text();t=re.sub(r"option enabled '[01]'","option enabled '0'",t);cfg.write_text(t)
  init=S/'files/etc/uci-defaults/99-native60';init.parent.mkdir(parents=True,exist_ok=True)
  routing_init=(P/'mwan4-firstboot.sh').read_text() if a.variant=='mwan4' else '/etc/init.d/pbr disable\n'
- init.write_text("#!/bin/sh\nuci -q delete airoha_npu.@cpu[0]\nuci -q commit airoha_npu\nuci set cpufreq.cpufreq=cpufreq\nuci set cpufreq.cpufreq.governor0=ondemand\nuci set cpufreq.cpufreq.minfreq0=500000\nuci set cpufreq.cpufreq.maxfreq0=1200000\nuci commit cpufreq\nuci set luci.main.mediaurlbase='/luci-static/argon'\nuci commit luci\n"+routing_init+"exit 0\n");init.chmod(0o755)
+ init.write_text("#!/bin/sh\nuci -q delete airoha_npu.@cpu[0]\nuci -q commit airoha_npu\nuci set cpufreq.cpufreq=settings\nuci set cpufreq.cpufreq.governor0=ondemand\nuci set cpufreq.cpufreq.minfreq0=500000\nuci set cpufreq.cpufreq.maxfreq0=1200000\nuci commit cpufreq\nuci set luci.main.mediaurlbase='/luci-static/argon'\nuci commit luci\n"+routing_init+"exit 0\n");init.chmod(0o755)
  cfg=S/'.config';t=cfg.read_text()
  for n in ['mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn','pbr','luci-app-pbr','luci-i18n-pbr-zh-cn','mwan3','luci-app-mwan3','vpn-policy-routing','luci-app-vpn-policy-routing']:t=disable(t,n)
  for n in (['mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn'] if a.variant=='mwan4' else ['pbr','luci-app-pbr','luci-i18n-pbr-zh-cn']):t+='CONFIG_PACKAGE_'+n+'=y\n'

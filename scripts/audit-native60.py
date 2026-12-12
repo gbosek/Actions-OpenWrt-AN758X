@@ -86,6 +86,9 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  assert effective_sysctl==expected_sysctl,'Effective network tuning differs from requested values'
  baseline=(root/'etc/uci-defaults/99-native60').read_text()
  assert 'omcproxy' not in baseline and 'ra-refresh' not in baseline
+ cpufreq=(root/'etc/config/cpufreq').read_text()
+ assert re.search(r"^config\s+settings\s+['\"]?cpufreq['\"]?\s*$",cpufreq,re.M),'Unexpected cpufreq UCI schema'
+ assert 'uci set cpufreq.cpufreq=settings' in baseline,'First boot must preserve the cpufreq UCI section type'
  if os.environ['ROUTING_VARIANT']=='mwan4':
   assert (P/'Native60/mwan4-firstboot.sh').read_text() in baseline,'Missing MWAN4 upgrade guard'
   subprocess.run(['sh','-n',str(root/'etc/uci-defaults/99-native60')],check=True)
