@@ -99,6 +99,8 @@ jobs:
           make -j2 V=s 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
       - name: Audit actual complete firmware
         run: |
+          exec > >(tee "$GITHUB_WORKSPACE/audit.log") 2>&1
+          trap 'echo "::error::Image audit command failed: $BASH_COMMAND"' ERR
           python3 Native60/check-prepared.py /workdir/openwrt
           python3 Native60/check-npu-selective.py /workdir/openwrt
           python3 scripts/check-ppe-build.py --manifest-dir /workdir/openwrt/bin/targets/airoha/an7581 --build-dir /workdir/openwrt/build_dir
@@ -119,6 +121,7 @@ jobs:
           include-hidden-files: true
           path: |
             build.log
+            audit.log
             /workdir/patch-review/verification.json
             /workdir/patch-review/replay.log
             /workdir/patch-review/npu-helper-tests.json

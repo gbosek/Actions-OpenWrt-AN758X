@@ -164,7 +164,8 @@ def audit(src, root, recovered=False):
     honk_cfg = (root/'etc/honk/config.dae').read_text()
     assert 'so_mark_from_dae: '+hex(HONK_SOCKET_MARK) in honk_cfg
     assert "listen: '127.0.0.1:9527'" in honk_cfg and '0.0.0.0:9527' not in honk_cfg
-    assert set(SELECTED) <= installed, sorted(set(SELECTED) - installed)
+    missing = set(SELECTED) - installed.keys()
+    assert not missing, f"Required proxy packages absent from the image: {sorted(missing)}"
     for path, digest in ((CORE, MIHOMO_SHA), (Path('usr/bin/honk-core'), HONK_SHA)):
         item = root / path
         header = item.read_bytes()[:20]
