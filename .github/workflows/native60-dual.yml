@@ -1,8 +1,8 @@
 name: XG2010G native60 wired PPE 998
-run-name: XG2010G 6.18.60 R68 + MWAN4 + Wuziwei PPE 998 + Naoki66 theme
+run-name: XG2010G R68-Proxy
 on:
   push:
-    branches: [work/xg2010g-native60-wired998-naoki66-20261212]
+    branches: [work/xg2010g-r68-proxy]
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,11 +26,16 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - name: Set short build label
+        run: |
+          label=$(TZ=Asia/Shanghai date +R68-Proxy-%y%m%d-%H%M)
+          printf 'FIRMWARE_LABEL=%s\n' "$label" >> "$GITHUB_ENV"
+          printf '## %s\n' "$label" >> "$GITHUB_STEP_SUMMARY"
       - name: Install build tools
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           sudo apt-get update -qq
-          sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git libncurses-dev libssl-dev python3-setuptools python3-pyelftools rsync swig unzip zlib1g-dev file wget curl libelf-dev libgnutls28-dev device-tree-compiler zstd jq libfuse-dev autoconf automake pkgconf help2man gperf libtool-bin texinfo gcc-multilib g++-multilib squashfs-tools
+          sudo apt-get install -y build-essential clang flex bison g++ gawk gettext git libncurses-dev libssl-dev python3-setuptools python3-pyelftools rsync swig unzip zlib1g-dev file wget curl libelf-dev libgnutls28-dev device-tree-compiler dwarves zstd jq libfuse-dev autoconf automake pkgconf help2man gperf libtool-bin texinfo gcc-multilib g++-multilib squashfs-tools
           sudo mkdir -p /workdir
           sudo chown "$USER:$USER" /workdir
       - name: Restore full stable source and feed baseline
@@ -43,6 +48,12 @@ jobs:
           cd /workdir/openwrt
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+      - name: Fetch pinned proxy sources
+        run: |
+          git init -q /workdir/openclash
+          git -C /workdir/openclash fetch --depth=1 https://github.com/vernesong/OpenClash.git e553e82e01c697aefbe1555261a503f425e00ccd
+          git -C /workdir/openclash checkout --detach FETCH_HEAD
+          curl --fail --location --retry 3 https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-arm64-v1.19.34.gz -o /workdir/mihomo.gz
       - name: Apply full baseline, effective live updates, and native CPU policy
         run: |
           cd /workdir/openwrt
@@ -58,7 +69,9 @@ jobs:
           ./scripts/feeds install wget-ssl coreutils coreutils-timeout ucode-mod-math
           python3 "$GITHUB_WORKSPACE/Native60/prepare.py" . --variant "$ROUTING_VARIANT"
           python3 "$GITHUB_WORKSPACE/UITheme/prepare.py" .
+          python3 "$GITHUB_WORKSPACE/Proxy/prepare.py" . --openclash /workdir/openclash --mihomo /workdir/mihomo.gz
           make defconfig
+          python3 "$GITHUB_WORKSPACE/Proxy/prepare.py" . --check
           python3 "$GITHUB_WORKSPACE/UITheme/prepare.py" . --check
           python3 "$GITHUB_WORKSPACE/Native60/prepare.py" . --variant "$ROUTING_VARIANT" --check
           python3 "$GITHUB_WORKSPACE/scripts/check-pon-build.py" . --variant naoki --config-only
@@ -73,7 +86,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: /workdir/openwrt/dl
-          key: stable-refresh-dl-${{ hashFiles('Native60/source.json', 'Native60/patch-manifest.json', 'StableRefresh/feed-pins.json', 'UITheme/port-files.json') }}
+          key: stable-refresh-dl-${{ hashFiles('Native60/source.json', 'Native60/patch-manifest.json', 'StableRefresh/feed-pins.json', 'UITheme/port-files.json', 'Proxy/prepare.py') }}
           restore-keys: |
             stable-refresh-dl-
             clean-ponwrt-a57faf9-dl-
@@ -95,7 +108,7 @@ jobs:
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.60-${{ matrix.routing }}-wired-998-Naoki66-20261212-${{ github.sha }}
+          name: XG2010G-${{ env.FIRMWARE_LABEL }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure

@@ -6,7 +6,8 @@ p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('o
 images=list((S/'bin/targets/airoha/an7581').glob('*gemtek_xg2010g*squashfs-sysupgrade.itb'));assert len(images)==1,images
 image=images[0];d=image.read_bytes();h=struct.unpack('>10I',d[:40]);assert h[0]==0xd00dfeed
 source_meta=json.loads((P/'Native60/source.json').read_text())
-expected_version=source_meta['firmware_version_prefix']+'-'+os.environ['ROUTING_VARIANT']
+expected_version=os.environ['FIRMWARE_LABEL']
+source_meta['firmware_version_prefix']=expected_version
 magic,crc,kind,pad,size=struct.unpack('>4sIB3sI',d[-16:])
 assert magic==b'FWx0' and kind==1 and pad==bytes(3) and 24<size<=len(d),'Missing or invalid sysupgrade metadata footer'
 assert zlib.crc32(d[:-16]) ^ 0xffffffff == crc,'Sysupgrade metadata checksum mismatch'
@@ -59,6 +60,20 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  # Keep check=True: other extraction errors must still fail the audit.
  subprocess.run([unpack,'-no-progress','-d',str(root),'-excludes',str(sq),'dev'],check=True,stdout=subprocess.DEVNULL)
  subprocess.run([sys.executable,str(P/'Native60/check-image.py'),str(S),'--root',str(root)],check=True)
+ proxy_audit=[sys.executable,str(P/'Proxy/prepare.py'),str(S),'--root',str(root)]
+ if a.recovered_image:
+  proxy_audit+=['--recovered']
+ else:
+  # The compiled ELF must carry BTF, and it must survive ARM64 Image/FIT packing.
+  from elftools.elf.elffile import ELFFile
+  vmlinux,=[p for p in S.glob('build_dir/target-*/linux-*/linux-6.18.60/vmlinux')]
+  with vmlinux.open('rb') as f:
+   section=ELFFile(f).get_section_by_name('.BTF')
+   assert section is not None and section['sh_flags'] & 2, 'Kernel has no allocated BTF section'
+   btf=section.data()
+  assert len(btf)>1024 and btf in kernel, 'Built BTF did not survive in the shipped FIT kernel'
+ subprocess.run(proxy_audit,check=True)
+ shutil.copy2(root/'usr/share/xg2010g-proxy/sources.json',O/'proxy-sources.json')
  required=['usr/libexec/rpcd/luci.airoha_npu','www/luci-static/resources/view/airoha_npu/status.js','www/luci-static/resources/view/status/include/29a_pon.js','lib/firmware/rtl8261n.bin','lib/modules/6.18.60/realtek.ko','etc/native60-source.json']
  tuning='etc/sysctl.d/90-xg2010g-network.conf'
  required += ['etc/uci-defaults/99-native60','etc/phy-rtl826x-source.json',tuning]
@@ -133,7 +148,7 @@ shutil.copy2(P/'StableRefresh/current-installed.manifest',O/'current-installed.m
 if (S/'.config').is_file():shutil.copy2(S/'.config',O/'build.config')
 for_report=image.parent/'RTL826X-VERIFICATION.json'
 if for_report.is_file():shutil.copy2(for_report,O/for_report.name)
-shutil.copy2(P/'Native60/source.json',O/'native60-source.json')
+(O/'native60-source.json').write_text(json.dumps(source_meta,indent=2)+'\n')
 shutil.copy2(P/'UITheme/upstream-files.json',O/'naoki66-theme-upstream.json')
 shutil.copy2(P/'UITheme/port-files.json',O/'naoki66-theme-files.json')
 shutil.copy2(P/'Native60/patch-manifest.json',O/'native60-patches.json')

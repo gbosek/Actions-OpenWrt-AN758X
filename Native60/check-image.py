@@ -38,9 +38,9 @@ rel='www/luci-static/resources/view/airoha_npu/status.js'
 staged=list((S/'build_dir').glob('target-*/root-airoha/'+rel))
 assert len(staged)==1 and staged[0].read_bytes()==(root/rel).read_bytes(),rel
 assert (root/'usr/libexec/airoha-npu-memory').stat().st_mode&0o111
-assert json.loads((root/'etc/native60-source.json').read_text())==json.loads((P/'source.json').read_text())|{'variant':v}
+assert json.loads((root/'etc/native60-source.json').read_text())==json.loads((P/'source.json').read_text())|{'variant':v,'firmware_version_prefix':os.environ['FIRMWARE_LABEL']}
 version=re.search(r'^CONFIG_VERSION_NUMBER="([^"\n]+)"$',(S/'.config').read_text(),re.M)
-assert version and version[1]==json.loads((P/'source.json').read_text())['firmware_version_prefix']+'-'+v,'Unexpected build configuration version'
+assert version and version[1]==os.environ['FIRMWARE_LABEL'],'Unexpected build configuration version'
 assert f"DISTRIB_RELEASE='{version[1]}'" in (root/'etc/openwrt_release').read_text().splitlines(),version[1]
 for name in ['npu-jitter','airoha-npu']:assert (root/'etc/init.d'/name).stat().st_mode&0o111
 if v=='pbr':assert (root/'usr/lib/lua/luci/i18n/pbr.zh-cn.lmo').is_file()

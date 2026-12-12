@@ -5,6 +5,7 @@ import argparse,json,hashlib,re,shutil,subprocess,os
 P=Path(__file__).resolve().parent;R=P.parent
 q=argparse.ArgumentParser();q.add_argument('source',type=Path);q.add_argument('--variant',choices=['mwan4','pbr'],required=True);q.add_argument('--check',action='store_true');a=q.parse_args();S=a.source.resolve()
 meta=json.loads((P/'source.json').read_text())
+meta['firmware_version_prefix']=os.environ['FIRMWARE_LABEL']
 def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest() if f.is_file() else None
 def disable(t,n):return re.sub(r'^(?:CONFIG_PACKAGE_'+re.escape(n)+r'=.*|# CONFIG_PACKAGE_'+re.escape(n)+r' is not set)\n?','',t,flags=re.M)+'# CONFIG_PACKAGE_'+n+' is not set\n'
 if not a.check:
@@ -60,7 +61,7 @@ if not a.check:
  cfg=S/'.config';t=cfg.read_text()
  for n in ['mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn','pbr','luci-app-pbr','luci-i18n-pbr-zh-cn','mwan3','luci-app-mwan3','vpn-policy-routing','luci-app-vpn-policy-routing']:t=disable(t,n)
  for n in (['mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn'] if a.variant=='mwan4' else ['pbr','luci-app-pbr','luci-i18n-pbr-zh-cn']):t+='CONFIG_PACKAGE_'+n+'=y\n'
- version=meta['firmware_version_prefix']+'-'+a.variant
+ version=os.environ['FIRMWARE_LABEL']
  t,count=re.subn(r'^CONFIG_VERSION_NUMBER=.*$', 'CONFIG_VERSION_NUMBER="'+version+'"',t,flags=re.M)
  assert count==1,'Expected exactly one firmware version in .config'
  cfg.write_text(t)
@@ -78,7 +79,7 @@ else:
  assert not baseline-omit-selected,'Missing full-baseline packages '+str(sorted(baseline-omit-selected))
  wanted={'mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn'} if a.variant=='mwan4' else {'pbr','luci-app-pbr','luci-i18n-pbr-zh-cn'}
  forbidden={'mwan3','luci-app-mwan3','vpn-policy-routing'}|({'pbr','luci-app-pbr'} if a.variant=='mwan4' else {'mwan4','luci-app-mwan4'})
- assert ('CONFIG_VERSION_NUMBER="'+meta['firmware_version_prefix']+'-'+a.variant+'"') in cfg.splitlines()
+ assert ('CONFIG_VERSION_NUMBER="'+os.environ['FIRMWARE_LABEL']+'"') in cfg.splitlines()
  assert wanted<=selected and not forbidden&selected,(wanted-selected,forbidden&selected)
  if (P/'package-inputs.json').exists():
   for rel,h in json.loads((P/'package-inputs.json').read_text())[a.variant].items():assert sha(S/rel)==h,'Package input drift: '+rel
