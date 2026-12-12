@@ -5,6 +5,16 @@ import argparse,struct,hashlib,json,subprocess,gzip,lzma,shutil,zlib,tempfile,re
 p=argparse.ArgumentParser();p.add_argument('source',type=Path);p.add_argument('output',type=Path);p.add_argument('--recovered-image',action='store_true');p.add_argument('--build-commit',default=os.environ.get('GITHUB_SHA'));a=p.parse_args();S=a.source.resolve();O=a.output.resolve();O.mkdir(parents=True,exist_ok=True);P=Path(__file__).resolve().parents[1]
 images=list((S/'bin/targets/airoha/an7581').glob('*gemtek_xg2010g*squashfs-sysupgrade.itb'));assert len(images)==1,images
 image=images[0];d=image.read_bytes();h=struct.unpack('>10I',d[:40]);assert h[0]==0xd00dfeed
+source_meta=json.loads((P/'Native60/source.json').read_text())
+expected_version=source_meta['firmware_version_prefix']+'-'+os.environ['ROUTING_VARIANT']
+magic,crc,kind,pad,size=struct.unpack('>4sIB3sI',d[-16:])
+assert magic==b'FWx0' and kind==1 and pad==bytes(3) and 24<size<=len(d),'Missing or invalid sysupgrade metadata footer'
+assert zlib.crc32(d[:-16]) ^ 0xffffffff == crc,'Sysupgrade metadata checksum mismatch'
+assert d[-size:-size+8]==bytes(8),'Unexpected sysupgrade metadata header'
+fw=json.loads(d[-size+8:-16])
+assert 'gemtek,xg2010g' in fw['supported_devices'],'Sysupgrade board mismatch'
+assert fw['version']['target']=='airoha/an7581' and fw['version']['board']=='gemtek_xg2010g'
+assert fw['version']['version']==expected_version,(fw['version'],expected_version)
 pos=h[2];strings=d[h[3]:h[3]+h[8]];stack=[];nodes={}
 while True:
  t=struct.unpack_from('>I',d,pos)[0];pos+=4
@@ -20,17 +30,23 @@ def data(props):
  if 'data' in props:return props['data']
  off=int.from_bytes(props['data-position'],'big') if 'data-position' in props else ((h[1]+3)&~3)+int.from_bytes(props['data-offset'],'big')
  return d[off:off+int.from_bytes(props['data-size'],'big')]
+configs='/configurations'
+selected=nodes[configs]['default'].rstrip(b'\0').decode()
+selected_props=nodes[f'{configs}/{selected}']
+selected_images={typ:'/images/'+selected_props[key].rstrip(b'\0').decode()
+                 for typ,key in [('kernel','kernel'),('filesystem','loadables'),('flat_dt','fdt')]}
 blobs={};regions=[]
 for name,props in nodes.items():
  typ=props.get('type',b'').rstrip(b'\0').decode()
- if typ not in ['kernel','filesystem','flat_dt']:continue
+ if selected_images.get(typ)!=name:continue
  blob=data(props);blobs[typ]=blob;checked=[]
  for child,cp in nodes.items():
   if child.rsplit('/',1)[0]!=name or 'algo' not in cp:continue
   algo=cp['algo'].rstrip(b'\0').decode();actual=struct.pack('>I',zlib.crc32(blob)&0xffffffff) if algo=='crc32' else hashlib.new(algo,blob).digest();assert actual==cp['value'],child;checked.append(algo)
  assert checked,name
  regions.append({'name':name,'type':typ,'sha256':hashlib.sha256(blob).hexdigest(),'checked_hashes':checked})
-kernel=blobs['kernel'];compression=next(v.get('compression',b'none').rstrip(b'\0').decode() for v in nodes.values() if v.get('type')==b'kernel\0')
+assert blobs.keys()==selected_images.keys(), 'Selected FIT images do not match kernel/rootfs/DTB types'
+kernel=blobs['kernel'];compression=nodes[selected_images['kernel']].get('compression',b'none').rstrip(b'\0').decode()
 kernel=gzip.decompress(kernel) if compression=='gzip' else lzma.decompress(kernel) if compression=='lzma' else kernel
 assert b'Linux version 6.18.60 ' in kernel
 sq=O/'rootfs.squashfs';sq.write_bytes(blobs['filesystem'])
@@ -47,7 +63,17 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  tuning='etc/sysctl.d/90-xg2010g-network.conf'
  required += ['etc/uci-defaults/99-native60','etc/phy-rtl826x-source.json',tuning]
  hashes={n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in required}
- source_meta=json.loads((P/'Native60/source.json').read_text())
+ ppe_report=image.parent/'PPE-BUILD-VERIFICATION.json'
+ if not a.recovered_image or ppe_report.is_file():
+  ppe_data=json.loads(ppe_report.read_text())
+  firmware=ppe_data['firmware_sha256']
+  assert set(firmware)=={'en7581_npu_rv32.bin','en7581_npu_data.bin'}
+  for name,digest in firmware.items():
+   rel='lib/firmware/airoha/'+name
+   hashes[rel]=hashlib.sha256((root/rel).read_bytes()).hexdigest()
+   assert hashes[rel]==digest,'Shipped NPU firmware differs from verified staged firmware: '+name
+  shutil.copy2(ppe_report,O/ppe_report.name)
+ hashes['etc/uci-defaults/zz-naoki66-ui']=hashlib.sha256((root/'etc/uci-defaults/zz-naoki66-ui').read_bytes()).hexdigest()
  assert json.loads((root/'etc/native60-source.json').read_text())==(source_meta|{'variant':os.environ['ROUTING_VARIANT']}),'Image component pins differ from expected build source'
  assert (root/tuning).read_bytes()==(P/'files'/tuning).read_bytes(),'Network tuning file drift'
  expected_sysctl=source_meta['wired_refresh']['sysctl']
@@ -60,6 +86,9 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  assert effective_sysctl==expected_sysctl,'Effective network tuning differs from requested values'
  baseline=(root/'etc/uci-defaults/99-native60').read_text()
  assert 'omcproxy' not in baseline and 'ra-refresh' not in baseline
+ if os.environ['ROUTING_VARIANT']=='mwan4':
+  assert (P/'Native60/mwan4-firstboot.sh').read_text() in baseline,'Missing MWAN4 upgrade guard'
+  subprocess.run(['sh','-n',str(root/'etc/uci-defaults/99-native60')],check=True)
  view=(root/required[1]).read_text();assert 'require view' in view;assert "if (eth === '00:00:00:00:00:00->00:00:00:00:00:00')" not in view
  assert not (root/'usr/sbin/xg-dns-log-limit').exists()
  assert (root/'www/luci-static/argon').is_dir()
@@ -90,7 +119,7 @@ with tempfile.TemporaryDirectory(prefix='clean-ponwrt-audit-') as folder:
  if not a.recovered_image:
   source=(next((S/'build_dir').glob('target-*/linux-airoha_an7581/linux-6.18.60'))/'drivers/net/phy/realtek/realtek_main.c').read_text()
   assert 'rtl826x_config_init' in source
- result={'build_commit':a.build_commit,'recovered_image':a.recovered_image,'max_cpu_opp_hz':max(hz),'image':image.name,'image_sha256':hashlib.sha256(d).hexdigest(),'bytes':len(d),'kernel':'6.18.60','fit_regions':regions,'files_sha256':hashes,'rtl826x_delay_ms':150,'variant':os.environ['ROUTING_VARIANT'],'previous_local_feature_patch_sets_inherited':True,'baseline_build_commit':'a6440d4412a7de08d003afbba1501f0a2e28e980','hardware_tested':False,'scope':'Actual FIT hash, kernel banner, extracted SquashFS files and module disassembly; no flash or device stability claim'}
+ result={'build_commit':a.build_commit,'recovered_image':a.recovered_image,'max_cpu_opp_hz':max(hz),'image':image.name,'image_sha256':hashlib.sha256(d).hexdigest(),'bytes':len(d),'kernel':'6.18.60','fit_regions':regions,'fit_default_config':selected,'sysupgrade_metadata':fw,'files_sha256':hashes,'rtl826x_delay_ms':150,'variant':os.environ['ROUTING_VARIANT'],'previous_local_feature_patch_sets_inherited':True,'audited_parent_commit':source_meta['audited_parent_commit'],'overlay_base_commit':source_meta['base_commit'],'boot_verified_base':source_meta['wired_refresh']['boot_verified_base'],'theme_port_tree':source_meta['theme_port_tree'],'baseline_build_commit':'a6440d4412a7de08d003afbba1501f0a2e28e980','hardware_tested':False,'scope':'Actual FIT hash, kernel banner, extracted SquashFS files and module disassembly; no flash or device stability claim'}
  (O/'verification.json').write_text(json.dumps(result,indent=2)+'\n')
 sq.unlink();shutil.copy2(image,O/image.name)
 for f in image.parent.glob('*gemtek_xg2010g.manifest'):shutil.copy2(f,O/f.name)
@@ -102,6 +131,8 @@ if (S/'.config').is_file():shutil.copy2(S/'.config',O/'build.config')
 for_report=image.parent/'RTL826X-VERIFICATION.json'
 if for_report.is_file():shutil.copy2(for_report,O/for_report.name)
 shutil.copy2(P/'Native60/source.json',O/'native60-source.json')
+shutil.copy2(P/'UITheme/upstream-files.json',O/'naoki66-theme-upstream.json')
+shutil.copy2(P/'UITheme/port-files.json',O/'naoki66-theme-files.json')
 shutil.copy2(P/'Native60/patch-manifest.json',O/'native60-patches.json')
 shutil.copy2(P/'Native60/npu-selective-source.json',O/'npu-selective-source.json')
 npu_report=image.parent/'NPU-SELECTIVE-VERIFICATION.json'

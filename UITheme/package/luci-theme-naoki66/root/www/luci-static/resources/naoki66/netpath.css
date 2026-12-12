@@ -1,0 +1,321 @@
+/* Vantage topology embedded in the Carbon / naoki66 application shell. */
+.vt-path-widget {
+	--v-surface: var(--cb-card-solid, #fff);
+	--v-surface-2: var(--cb-fill-2, #f6f7f9);
+	--v-surface-3: var(--cb-fill, #eceef1);
+	--v-text: var(--cb-text, #15181c);
+	--v-text-2: var(--cb-text-2, #4b525b);
+	--v-text-3: var(--cb-text-2, #5f666f);
+	--v-line: var(--cb-border, #e2e5e9);
+	--v-line-2: var(--cb-border-strong, #cbd0d6);
+	--v-accent: var(--cb-accent, #3563e9);
+	--v-font: var(--cb-font, system-ui);
+	--v-mono: var(--cb-mono, monospace);
+	width: 100%;
+	max-width: none;
+}
+.cb-netpath:has(.vt-path-widget) > .cb-card-head { display: none; }
+.cb-netpath:has(.vt-path-widget) > .cb-netpath-body { padding: 0; }
+.vt-path-widget > .vt-hero { border: 0; box-shadow: none; margin: 0; }
+.vt-path-widget .vt-path-form, .vt-path-widget .vt-path-backdrop, .vt-path-widget .vt-path-motion { width: auto; min-height: 28px; font-size: 12px; }
+.vt-path-widget > .vt-hero > .vt-tile-head { flex-wrap: wrap; gap: 12px; }
+.vt-path-widget > .vt-hero > .vt-tile-head > .vt-tile-extra { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.vt-path-client-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+
+/* Separate Carbon cards, backed by the network path's shared controller. */
+.cb-dash > .cb-card.naoki66-card { min-width: 0; padding: 0; }
+.naoki66-card > .vt-panel-widget { padding: 0; height: 100%; }
+.naoki66-card > .vt-app.vt-panel-widget > .vt-tile { margin: 0; border: 0; box-shadow: none; height: 100%; background: transparent; }
+.naoki66-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.naoki66-setting-row select { max-width: 62%; }
+.cb-sheet-panel-name, .naoki66-setting-info { white-space: normal; }
+.cb-sheet-panel-name small, .naoki66-setting-info small { display: block; margin-top: 4px; color: var(--cb-text-2); font-size: 11px; font-weight: 400; line-height: 1.5; }
+.naoki66-setting-info { display: grid; grid-template-columns: 1fr auto; flex: 1; gap: 0 12px; min-width: 0; cursor: pointer; }
+.naoki66-setting-info small { grid-column: 1; }
+.naoki66-setting-info input { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.naoki66-interface-ports { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--cb-sep); container-type: inline-size; }
+.naoki66-interface-ports > .cb-card-head { margin-bottom: 8px; }
+.naoki66-interface-ports .naoki66-ports-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.naoki66-ports-grid > .naoki66-port-tile { min-width: 0; padding: 8px; display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: start; align-items: center; gap: 4px 6px; text-align: left; border: 1px solid var(--cb-border); border-radius: var(--cb-radius-sm); background: var(--cb-fill-2); box-shadow: none; }
+.naoki66-ports-grid > .naoki66-port-tile + .naoki66-port-tile { box-shadow: none; }
+.naoki66-ports-grid > .cb-empty { grid-column: 1 / -1; }
+.naoki66-port-tile .cb-list-main { flex: none; width: 100%; align-items: flex-start; gap: 2px; }
+.naoki66-port-tile .cb-list-title { max-width: 100%; }
+.naoki66-port-tile .cb-list-aside { grid-column: 1 / -1; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; text-align: inherit; gap: 2px 6px; }
+.naoki66-port-tile .cb-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.naoki66-port-tile .naoki66-port-icon { width: 28px; height: 28px; }
+.naoki66-port-tile .naoki66-port-icon svg { width: 20px; height: 20px; }
+.naoki66-port-icon.is-up { --c: var(--cb-teal); }
+.naoki66-port-link { display: block; width: 100%; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: inherit; cursor: pointer; }
+.naoki66-port-link:hover { color: var(--cb-accent); }
+.naoki66-port-link:focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 3px; border-radius: 3px; }
+.naoki66-port-note { color: var(--cb-orange); }
+.naoki66-interface-ports .cb-list-sub { white-space: normal; overflow-wrap: anywhere; }
+.naoki66-port-rate { max-width: 100%; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
+@container (max-width: 480px) {
+	.naoki66-ports-grid > .naoki66-port-tile { grid-template-columns: 20px minmax(0, 1fr); padding: 6px 4px; gap: 3px; }
+	.naoki66-port-tile .naoki66-port-icon, .naoki66-port-tile .naoki66-port-icon svg { width: 20px; height: 20px; }
+	.naoki66-port-tile .cb-list-main { display: contents; }
+	.naoki66-port-tile .cb-list-title { grid-column: 2; font-size: 12px; }
+	.naoki66-port-tile .cb-list-sub { grid-column: 1 / -1; font-size: 10px; line-height: 1.3; }
+	.naoki66-port-tile .cb-list-aside { justify-content: center; text-align: center; }
+	.naoki66-port-tile .cb-pill.sm { height: 18px; padding: 0 4px; gap: 3px; font-size: 10px; white-space: nowrap; }
+	.naoki66-port-tile .naoki66-port-rate { font-size: 10px; line-height: 1.3; }
+}
+.naoki66-component-settings { padding: 12px; }
+.vt-app.naoki66-overlay { position: fixed; inset: 0; z-index: 2000; pointer-events: none; }
+.naoki66-overlay .vt-drawer, .naoki66-overlay .vt-drawer-back { pointer-events: auto; }
+.vt-panel-widget .vt-tile-head { flex-wrap: wrap; gap: 12px; }
+.vt-panel-widget .vt-tile-extra { flex-wrap: wrap; }
+.naoki66-chart .vt-panel-widget .vt-chart .vt-tile-extra { margin-left: auto; justify-content: flex-end; }
+/* Match Carbon Live traffic in chart lines, fills, markers and direction keys. */
+.naoki66-chart .vt-app { --vt-dir-dn: var(--cb-blue); --vt-dir-up: var(--cb-purple); }
+.vt-panel-widget .vt-chart-style { width: auto; min-width: 0; max-width: 100%; min-height: 28px; font-size: 12px; }
+.vt-panel-widget .vt-filter-wrap { min-width: 0; }
+.vt-panel-widget .vt-ctable { width: 100%; }
+.naoki66-card.naoki66-clients .vt-live-split { display: block; }
+.naoki66-traffic-note { padding: 0 20px 20px; margin: 0; line-height: 1.6; }
+.naoki66-firewall-status { margin: 14px 0 0; padding-top: 11px; border-top: 1px solid var(--cb-sep); color: var(--cb-text-2); font-size: 11px; line-height: 1.55; }
+.naoki66-stale { color: var(--cb-warn, #b45b12); }
+.cb-dash > .naoki66-card[hidden] { display: none; }
+.cb-dash > .cb-netpath[hidden] { display: none; }
+.naoki66-radios .vt-radios { padding: 16px; }
+.naoki66-radios .vt-app .vt-sec-head { display: flex; }
+.naoki66-radios .vt-radio-list { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.naoki66-ap-tile > .vt-hint { margin: 0; padding: 0 20px 20px; }
+/* Firewall overview: a Carbon card head, a verdict line, four metric tiles
+   and two Vantage lists. Sizes follow the Carbon list (13px title, 12px
+   sub, 11.5px meta) so the card reads as one surface with the shell. */
+.naoki66-firewall-tile { padding: 18px 20px 20px; container: cb-firewall / inline-size; }
+.naoki66-firewall-tile > .cb-card-head { align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.naoki66-firewall-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-left: auto; }
+.naoki66-firewall-actions .naoki66-firewall-refresh { min-height: 28px; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+.naoki66-firewall-actions .cb-card-link { display: inline-flex; align-items: center; gap: 2px; color: var(--cb-text-2); font-size: 12.5px; }
+.naoki66-firewall-actions .cb-card-link:hover { color: var(--cb-accent); }
+.naoki66-firewall-actions .cb-card-link > .vt-ico { width: 14px; height: 14px; }
+/* the same chevron the links inside the card show, drawn without an
+   extra node so the head stays plain */
+.naoki66-firewall-actions .cb-card-link::after {
+	content: ""; width: 5px; height: 5px; margin-left: 3px;
+	border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor;
+	transform: rotate(45deg); opacity: .65;
+}
+.naoki66-firewall .naoki66-stale { color: var(--cb-orange); }
+.naoki66-firewall-tile .cb-fw { padding: 0; max-width: none; color: var(--cb-text); font-family: var(--cb-font); }
+.cb-fw-body { display: grid; gap: 14px; min-width: 0; }
+
+/* verdict line: the status pill next to the sentence it summarises */
+.cb-fw-summary { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px 10px; padding-bottom: 14px; }
+.cb-fw-summary > .cb-pill { margin-top: 1px; }
+.cb-fw-summary-copy { flex: 1 1 240px; min-width: 0; }
+.cb-fw-summary-copy h4 { margin: 0; color: var(--cb-text); font-size: 14.5px; font-weight: 650; letter-spacing: -.005em; line-height: 1.45; }
+.cb-fw-summary-copy p { margin: 2px 0 0; color: var(--cb-text-2); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.naoki66-firewall-tile .cb-fw .cb-fw-warn { background: var(--cb-orange-t); color: var(--cb-orange); }
+.naoki66-firewall-tile .cb-fw .cb-fw-info { background: var(--cb-accent-t); color: var(--cb-accent); }
+.naoki66-firewall-tile .cb-fw .cb-pill { flex: none; }
+
+/* four counts as one metric band: hairlines above and below, a rule
+   between the columns, no card inside a card */
+.cb-fw-stats {
+	display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0;
+	margin-top: -4px; border-top: 1px solid var(--cb-sep); border-bottom: 1px solid var(--cb-sep);
+}
+.naoki66-firewall-tile .cb-fw a.cb-fw-stat {
+	position: relative;
+	display: flex; min-width: 0; flex-direction: column; gap: 2px;
+	padding: 11px 14px 9px; border-radius: 6px;
+	background: transparent; box-shadow: none;
+	color: var(--cb-text); text-decoration: none;
+	transition: background-color .15s var(--cb-ease);
+}
+.naoki66-firewall-tile .cb-fw a.cb-fw-stat:first-child { padding-left: 0; }
+/* straight rules drawn as edges: an inset shadow would pick up the
+   hover radius and curl at both ends */
+.naoki66-firewall-tile .cb-fw a.cb-fw-stat + a.cb-fw-stat::before {
+	content: ""; position: absolute; top: 9px; bottom: 9px; left: 0; width: 1px; background: var(--cb-sep);
+}
+.naoki66-firewall-tile .cb-fw a.cb-fw-stat:hover { background: var(--cb-hover); }
+.naoki66-firewall-tile .cb-fw a.cb-fw-stat:focus-visible { outline: 0; box-shadow: inset 0 0 0 1px var(--cb-accent), 0 0 0 4px var(--cb-focus); }
+.cb-fw-stat .cb-meta-label { font-size: 11.5px; font-weight: 500; line-height: 1.4; }
+.cb-fw-stat-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cb-fw-stat-ico { width: 20px; height: 20px; border-radius: 6px; }
+.cb-fw-stat-ico > .vt-ico { width: 12.5px; height: 12.5px; stroke-width: 2; }
+.cb-fw-stat.is-zero .cb-fw-stat-ico { opacity: .7; }
+.cb-fw-stat strong { font-size: 25px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cb-fw-stat.is-zero strong { color: var(--cb-text-2); }
+
+/* the two lists */
+.cb-fw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.cb-fw-section { min-width: 0; padding: 12px 14px 14px; border: 1px solid var(--cb-border); border-radius: var(--cb-radius-md); background: var(--cb-fill-2); }
+.cb-fw-section-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 8px; }
+.cb-fw-section-head h4 { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--cb-text); font-size: 13px; font-weight: 650; }
+/* the module icon in the theme's coloured chip (carbon.css .cb-ico) */
+.cb-fw-section-head .cb-fw-ico { width: 28px; height: 28px; border-radius: 9px; }
+.cb-fw-section-head .cb-fw-ico > .vt-ico { width: 15px; height: 15px; stroke-width: 1.85; }
+.cb-fw-section-head .cb-card-link { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--cb-text-2); font-size: 12px; }
+.cb-fw-section-head .cb-card-link:hover { color: var(--cb-accent); }
+.cb-fw-section-head .cb-card-link > .vt-ico { width: 13px; height: 13px; }
+
+/* rows mirror .cb-list: negative gutter, 8px padding, hairline between.
+   One line each: name, what it opens, where it goes. */
+.naoki66-firewall-tile .cb-fw .vt-fg-rows { margin: 0 -8px; }
+.naoki66-firewall-tile .cb-fw .vt-fg-group { margin: 4px 0 0; padding: 6px 8px 2px; color: var(--cb-text-2); font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+.naoki66-firewall-tile .cb-fw .vt-fg-row { margin: 0; padding: 7px 8px; gap: 10px; border-radius: 8px; align-items: center; flex-wrap: nowrap; }
+/* each row carries the theme's tinted icon chip, as carbon's lists do */
+.cb-fw-row-ico { width: 24px; height: 24px; border-radius: 8px; }
+.cb-fw-row-ico > .vt-ico { width: 14px; height: 14px; stroke-width: 1.9; }
+.cb-fw-zone-ico { width: 21px; height: 21px; border-radius: 7px; }
+.cb-fw-zone-ico > .vt-ico { width: 12.5px; height: 12.5px; stroke-width: 1.9; }
+.naoki66-firewall-tile .cb-fw .vt-fg-row + .vt-fg-row { box-shadow: inset 0 1px 0 var(--cb-sep); }
+.naoki66-firewall-tile .cb-fw .vt-fg-row:hover { background: var(--cb-hover); box-shadow: none; }
+.naoki66-firewall-tile .cb-fw .vt-fg-row:hover + .vt-fg-row { box-shadow: none; }
+.naoki66-firewall-tile .cb-fw .vt-fg-row-main { flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; }
+.naoki66-firewall-tile .cb-fw .vt-fg-row-name { flex: 0 1 auto; max-width: 45%; font-size: 13px; font-weight: 600; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.naoki66-firewall-tile .cb-fw .vt-fg-row-sub { flex: 0 1 auto; min-width: 0; color: var(--cb-text-2); font-size: 11.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.naoki66-firewall-tile .cb-fw .vt-fg-to {
+	flex: none; justify-content: flex-end; gap: 5px; max-width: 45%;
+	color: var(--cb-text-2); font-size: 11.5px; line-height: 1.45; text-align: right;
+}
+.naoki66-firewall-tile .cb-fw .vt-fg-to > .vt-mono { min-width: 0; overflow: hidden; font-family: var(--cb-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+/* a tail-match destination is not one exact host: keep the chip intact and
+   let the address ellipsis absorb the extra width */
+.naoki66-firewall-tile .cb-fw .vt-fg-tail { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--cb-fill-2); box-shadow: inset 0 0 0 1px var(--cb-border-strong); color: var(--cb-text-2); font-size: 9.5px; line-height: 1.5; white-space: nowrap; }
+.naoki66-firewall-tile .cb-fw .vt-fg-to > .vt-ico, .naoki66-firewall-tile .cb-fw .vt-fg-zone-to > .vt-ico { color: var(--cb-text-2); }
+.naoki66-firewall-tile .cb-fw .vt-hint { color: var(--cb-text-2); font-size: 11.5px; line-height: 1.55; overflow-wrap: anywhere; }
+/* the standalone Overview page is .vt-app.cb-fw with NO tile wrapper, and
+   dashboard.css loads later with .vt-app .vt-fg-to > .vt-mono{overflow-wrap:anywhere}.
+   Repeat the destination rules on both containers at (0,4) so they win there
+   too: keep the address on one line and style the tail-match chip. */
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-to {
+	flex: none; justify-content: flex-end; gap: 5px; max-width: 45%;
+	font-size: 11.5px; line-height: 1.45; text-align: right;
+}
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-to > .vt-mono { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-tail { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--cb-fill-2); box-shadow: inset 0 0 0 1px var(--cb-border-strong); color: var(--cb-text-2); font-size: 9.5px; line-height: 1.5; white-space: nowrap; }
+/* the standalone page also runs Vantage's two-line .vt-fg-row-main (column).
+   Make it one line there too, matching the dashboard card. (0,3) beats the
+   later-loaded .vt-app .vt-fg-row-main (0,2). */
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-row-main { flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 auto; }
+/* the rule name is the identity: never squeeze it to "luck..."; let the
+   description and the destination's address ellipsis absorb the width */
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-row-name { flex: 0 0 auto; max-width: none; font-size: 13px; line-height: 1.45; white-space: nowrap; }
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-row-sub { flex: 1 1 auto; min-width: 0; font-size: 11.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.vt-app.cb-fw, .naoki66-firewall-tile .cb-fw) .vt-fg-to { flex: 0 1 auto; }
+
+/* zones: one line each, the input policy at the far right */
+.naoki66-firewall-tile .cb-fw .vt-fg-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; padding: 6px 0 7px; }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-head { display: flex; align-items: center; gap: 6px; flex: none; min-width: 88px; }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-name { font-size: 13px; font-weight: 650; letter-spacing: -.005em; overflow-wrap: anywhere; }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-in {
+	flex: none; gap: 6px; margin-left: 0; padding-left: 10px;
+	box-shadow: inset 1px 0 0 var(--cb-border);
+	color: var(--cb-text-2); font-size: 11px;
+}
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-to { flex: 1 1 auto; flex-wrap: wrap; gap: 6px; margin: 0 0 0 auto; justify-content: flex-end; }
+.naoki66-firewall-tile .cb-fw .vt-fg-nets { flex: 0 1 auto; min-width: 0; margin: 0; color: var(--cb-text-2); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.naoki66-firewall-tile .cb-fw .vt-fg-dests { min-width: 0; gap: 5px; }
+
+/* chips: outlined labels instead of filled lozenges, so only a risky
+   policy or an internet-facing zone carries colour */
+.naoki66-firewall-tile .cb-fw .cb-pill { gap: 5px; }
+.naoki66-firewall-tile .cb-fw .cb-pill.sm { height: 20px; padding: 0 8px; font-size: 11px; font-weight: 600; }
+.naoki66-firewall-tile .cb-fw .cb-pill.sm::before { width: 5px; height: 5px; }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-in .cb-pill, .naoki66-firewall-tile .cb-fw .vt-fg-dests .cb-pill { background: transparent; box-shadow: inset 0 0 0 1px var(--cb-border-strong); color: var(--cb-text-2); }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-in .cb-pill.bad, .naoki66-firewall-tile .cb-fw .vt-fg-dests .cb-pill.bad { background: var(--cb-red-t); box-shadow: none; color: var(--cb-red); }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone-in .cb-pill.cb-fw-warn, .naoki66-firewall-tile .cb-fw .vt-fg-dests .cb-pill.cb-fw-warn { background: var(--cb-orange-t); box-shadow: none; color: var(--cb-orange); }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone .cb-pill.cb-fw-internet { height: 19px; padding: 0 7px; background: var(--cb-accent-t); color: var(--cb-accent); font-size: 10.5px; letter-spacing: .01em; }
+.naoki66-firewall-tile .cb-fw .vt-fg-zone .cb-pill.cb-fw-internet::before { display: none; }
+.naoki66-firewall-tile .cb-fw .vt-fg-dests .cb-pill { height: auto; min-height: 20px; padding-block: 2px; white-space: normal; overflow-wrap: anywhere; }
+
+.cb-fw-warnings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px; }
+.naoki66-firewall-tile .cb-fw a.cb-fw-warning { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 11px 12px; border-radius: var(--cb-radius-md); color: var(--cb-text); background: var(--cb-orange-t); text-decoration: none; }
+.naoki66-firewall-tile .cb-fw a.cb-fw-warning.is-bad { background: var(--cb-red-t); }
+.cb-fw-warning > .vt-ico { flex: none; width: 17px; height: 17px; margin-top: 1px; color: var(--cb-orange); }
+.cb-fw-warning.is-bad > .vt-ico { color: var(--cb-red); }
+.cb-fw-warning-copy { display: flex; min-width: 0; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.cb-fw-warning-copy strong { font-size: 12.5px; font-weight: 600; line-height: 1.45; }
+.cb-fw-warning-copy > span { color: var(--cb-text-2); font-size: 11.5px; line-height: 1.55; }
+
+/* notes under the list: quiet, out of the reading order of the rows */
+.naoki66-firewall-tile .cb-fw .vt-fg-note {
+	gap: 7px; margin: 8px 0 0; padding: 8px 10px; border-radius: var(--cb-radius-sm);
+	background: var(--cb-card-2); box-shadow: inset 0 0 0 1px var(--cb-border);
+	color: var(--cb-text-2); font-size: 11px; line-height: 1.55;
+}
+.naoki66-firewall-tile .cb-fw a.vt-fg-note:hover { background: var(--cb-hover); box-shadow: inset 0 0 0 1px var(--cb-border-strong); color: var(--cb-text-2); }
+.naoki66-firewall-tile .cb-fw .vt-fg-note > .vt-ico { width: 13px; height: 13px; margin-top: 2px; color: var(--cb-text-2); }
+.naoki66-firewall-tile .cb-fw .vt-fg-note > span { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.naoki66-firewall-tile .cb-fw a.vt-fg-note > .vt-ico { color: var(--cb-accent); }
+.naoki66-firewall-tile .cb-fw .vt-fg-std { margin-top: 6px; }
+.naoki66-firewall-tile .cb-fw .vt-fg-std > summary { padding: 5px 8px; border-radius: 8px; color: var(--cb-text-2); font-size: 12px; }
+.naoki66-firewall-tile .cb-fw .vt-fg-std > summary:hover { background: var(--cb-hover); }
+.naoki66-firewall-tile .cb-fw .vt-fg-std > .vt-hint { padding: 0 8px; }
+
+/* "switched off" fold-out, same section surface as the two lists */
+.cb-fw-off { margin-top: 12px; padding: 11px 14px 12px; }
+.cb-fw-off > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; color: var(--cb-text-2); font-size: 12.5px; font-weight: 600; }
+.cb-fw-off > summary::-webkit-details-marker { display: none; }
+.cb-fw-off > summary > .vt-ico { width: 15px; height: 15px; }
+.cb-fw-off > summary > .cb-pill { margin-left: 2px; font-weight: 600; }
+.cb-fw-off > summary > .vt-ico:last-child { margin-left: auto; color: var(--cb-text-3); transition: transform .15s var(--cb-ease); }
+.cb-fw-off[open] > summary { margin-bottom: 8px; }
+.cb-fw-off[open] > summary > .vt-ico:last-child { transform: rotate(90deg); }
+.cb-fw-off > .vt-fg-rows { margin: 0 -8px; }
+.cb-fw-off > .cb-card-link { display: inline-flex; align-items: center; gap: 2px; margin-top: 8px; font-size: 12px; }
+.cb-fw-off > .cb-card-link > .vt-ico { width: 13px; height: 13px; }
+.naoki66-firewall-tile .cb-fw :is(a, summary):focus-visible { outline: 2px solid var(--cb-accent); outline-offset: 2px; border-radius: 8px; }
+
+@container cb-firewall (max-width: 760px) {
+	.cb-fw-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+	.cb-fw-section-head .cb-fw-ico { width: 26px; height: 26px; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-to { max-width: 50%; }
+}
+@container cb-firewall (max-width: 560px) {
+	.cb-fw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat { padding: 9px 12px 7px; }
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat:first-child { padding-left: 0; }
+	/* 2 by 2: a rule between the columns and one between the rows */
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat:nth-child(3)::before { display: none; }
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat:nth-child(n+3)::after {
+		content: ""; position: absolute; top: 0; left: 6px; right: 6px; height: 1px; background: var(--cb-sep);
+	}
+	.cb-fw-stat strong { font-size: 21px; }
+	.cb-fw-section { padding: 10px 12px 12px; }
+	/* too narrow for one line: name and target first, the rest below */
+	.naoki66-firewall-tile .cb-fw .vt-fg-row {
+		display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1px 8px; padding: 7px 8px;
+	}
+	.naoki66-firewall-tile .cb-fw .vt-fg-row-main { display: contents; }
+	.naoki66-firewall-tile .cb-fw .cb-fw-row-ico { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-row-name { grid-column: 2; grid-row: 1; max-width: 100%; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-row-sub { grid-column: 2 / -1; grid-row: 2; white-space: normal; overflow: visible; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-to { grid-column: 3; grid-row: 1; max-width: none; justify-content: flex-end; text-align: right; }
+	/* zones: icon and name with the policy, then networks, then destinations */
+	.naoki66-firewall-tile .cb-fw .vt-fg-zone {
+		display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 9px;
+	}
+	.naoki66-firewall-tile .cb-fw .cb-fw-zone-ico { grid-column: 1; grid-row: 1; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-zone-head { grid-column: 2; grid-row: 1; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-zone-in { grid-column: 3; grid-row: 1; justify-self: end; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-nets { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
+	.naoki66-firewall-tile .cb-fw .vt-fg-zone-to { grid-column: 1 / -1; grid-row: 3; margin: 0; justify-content: flex-start; }
+}
+@container cb-firewall (max-width: 340px) {
+	.cb-fw-summary-copy h4 { font-size: 13.5px; }
+	.cb-fw-stats { grid-template-columns: minmax(0, 1fr); }
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat, .naoki66-firewall-tile .cb-fw a.cb-fw-stat:first-child {
+		flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 0;
+	}
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat + a.cb-fw-stat::before { display: none; }
+	.naoki66-firewall-tile .cb-fw a.cb-fw-stat + a.cb-fw-stat::after {
+		content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--cb-sep);
+	}
+	.cb-fw-stat strong { font-size: 18px; }
+}
+@media (max-width: 1200px) {
+	.cb-dash > .naoki66-clients, .cb-dash > .naoki66-talkers { grid-column: span 12; }
+}
+@media (max-width: 600px) {
+	.naoki66-firewall-tile { padding: 14px; }
+	.naoki66-traffic-note { padding: 0 12px 12px; }
+}

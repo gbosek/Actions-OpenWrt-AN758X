@@ -55,11 +55,15 @@ if not a.check:
  if a.variant=='mwan4':
   cfg=packages/'mwan4/files/etc/config/mwan4';t=cfg.read_text();t=re.sub(r"option enabled '[01]'","option enabled '0'",t);cfg.write_text(t)
  init=S/'files/etc/uci-defaults/99-native60';init.parent.mkdir(parents=True,exist_ok=True)
- init.write_text("#!/bin/sh\nuci -q delete airoha_npu.@cpu[0]\nuci -q commit airoha_npu\nuci set cpufreq.cpufreq=cpufreq\nuci set cpufreq.cpufreq.governor0=ondemand\nuci set cpufreq.cpufreq.minfreq0=500000\nuci set cpufreq.cpufreq.maxfreq0=1200000\nuci commit cpufreq\nuci set luci.main.mediaurlbase='/luci-static/argon'\nuci commit luci\n/etc/init.d/"+a.variant+" disable\nexit 0\n");init.chmod(0o755)
+ routing_init=(P/'mwan4-firstboot.sh').read_text() if a.variant=='mwan4' else '/etc/init.d/pbr disable\n'
+ init.write_text("#!/bin/sh\nuci -q delete airoha_npu.@cpu[0]\nuci -q commit airoha_npu\nuci set cpufreq.cpufreq=cpufreq\nuci set cpufreq.cpufreq.governor0=ondemand\nuci set cpufreq.cpufreq.minfreq0=500000\nuci set cpufreq.cpufreq.maxfreq0=1200000\nuci commit cpufreq\nuci set luci.main.mediaurlbase='/luci-static/argon'\nuci commit luci\n"+routing_init+"exit 0\n");init.chmod(0o755)
  cfg=S/'.config';t=cfg.read_text()
  for n in ['mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn','pbr','luci-app-pbr','luci-i18n-pbr-zh-cn','mwan3','luci-app-mwan3','vpn-policy-routing','luci-app-vpn-policy-routing']:t=disable(t,n)
  for n in (['mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn'] if a.variant=='mwan4' else ['pbr','luci-app-pbr','luci-i18n-pbr-zh-cn']):t+='CONFIG_PACKAGE_'+n+'=y\n'
- t=re.sub(r'^CONFIG_VERSION_NUMBER=.*$', 'CONFIG_VERSION_NUMBER="2026.12.11-native60-wired998-'+a.variant+'"',t,flags=re.M);cfg.write_text(t)
+ version=meta['firmware_version_prefix']+'-'+a.variant
+ t,count=re.subn(r'^CONFIG_VERSION_NUMBER=.*$', 'CONFIG_VERSION_NUMBER="'+version+'"',t,flags=re.M)
+ assert count==1,'Expected exactly one firmware version in .config'
+ cfg.write_text(t)
  (S/'files/etc/native60-source.json').write_text(json.dumps(meta|{'variant':a.variant},indent=2)+'\n')
 else:
  cfg=(S/'.config').read_text();selected=set(re.findall(r'^CONFIG_PACKAGE_([^=]+)=y$',cfg,re.M))
@@ -74,6 +78,7 @@ else:
  assert not baseline-omit-selected,'Missing full-baseline packages '+str(sorted(baseline-omit-selected))
  wanted={'mwan4','luci-app-mwan4','luci-i18n-mwan4-zh-cn'} if a.variant=='mwan4' else {'pbr','luci-app-pbr','luci-i18n-pbr-zh-cn'}
  forbidden={'mwan3','luci-app-mwan3','vpn-policy-routing'}|({'pbr','luci-app-pbr'} if a.variant=='mwan4' else {'mwan4','luci-app-mwan4'})
+ assert ('CONFIG_VERSION_NUMBER="'+meta['firmware_version_prefix']+'-'+a.variant+'"') in cfg.splitlines()
  assert wanted<=selected and not forbidden&selected,(wanted-selected,forbidden&selected)
  if (P/'package-inputs.json').exists():
   for rel,h in json.loads((P/'package-inputs.json').read_text())[a.variant].items():assert sha(S/rel)==h,'Package input drift: '+rel

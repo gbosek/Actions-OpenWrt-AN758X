@@ -1,0 +1,14 @@
+{
+	"luci-theme-naoki66-layout": {
+		"description": "Save Carbon dashboard and simple menu layouts for naoki66",
+		"write": {
+			"ubus": {
+				"luci.naoki66": [
+					"set_dashboard",
+					"set_simple_menu",
+					"set_components"
+				]
+			}
+		}
+	}
+}

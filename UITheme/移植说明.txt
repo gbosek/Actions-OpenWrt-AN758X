@@ -1,0 +1,36 @@
+XG2010G Naoki66 新主题离线移植包，2026-11-28
+
+适配目标：我们已交付的 6b47fd4 / Linux6.18.60 / R68 / MWAN4 固件。
+提取来源：实际 naoki66 20261128-f7a95999 XG2010G 镜像，主题0.2.0-r1；包含对27日版本的暗色和防火墙缺失视图修复。
+原镜像SHA256：e8da92b4b02e1ab23b4220161cd300e7990127bec9dd684abd178ec7cde44e5d。
+每个提取文件都对照镜像内APK数据库的SHA256-160校验，再记录完整SHA256。
+不是从主题名字推测内容，也没有把新版内核、PON、PHY、MWAN4、网络配置打包进来。
+
+本地适配仅两处：
+1. 保留Argon选择项，供回退；原包的删除Argon命令已移除。
+2. 补空的 /etc/config/vantage，供仪表盘保存自定义设备别名。
+主题原有前端、源代码、中文目录、字体、图标和Carbon/Vantage署名保留。
+本地主题包版本为0.2.0-r101，用于区分原包，不表示上游发布了r101。
+
+依赖：复用同一旧ucode 2026.07.09~b885dd0f-r1 的 rtnl/nl80211 ARM64用户态模块。
+不升级ucode/libucode ABI，不安装WiFi驱动，不导入新版PON/PHY内核模块。
+源代码Makefile供后续从现有固定feeds正常构建；artifacts内为离线打包和依赖模拟的候选包。
+本地主题APK未添加到设备信任库，不在此文提供自动安装/强制覆盖指令。
+
+检查证据：
+validation.json：旧ucode编译、目标ELF/库依赖、现有rootfs文件冲突和APK依赖模拟。
+javascript-validation.json：40个JS文件语法与28个LuCI模块的引用解析。
+dependency-solver.log：复制原镜像的installed和world后，禁用网络与脚本，只增加主题和两个模块；无升级、删除、替换原包。
+upstream-files.json：原包每个文件的来源哈希。
+port-files.json：整个本地OpenWrt源码包的完整哈希。
+
+后续固件集成顺序：
+沿用原Native60的完整源/feeds/定制包与原校验，在Native60/prepare.py后、make defconfig前，运行UITheme/prepare.py。
+make defconfig后运行UITheme/prepare.py --check，再照常运行原Native60和PON/PPE校验。
+单独的zz-naoki66-ui默认脚本仅选择主题，排序在99-native60之后，避免旧默认脚本把主题改回Argon。
+原R68、PPE/NPU门控、CPU、PHY、MWAN4和用户个人路由预设策略不改变。
+
+限制：本轮没有重新编译完整ITB，没有连接或安装到实机；不能称已通过实机登录、所有菜单或长期内存/CPU验证。
+新主题某些设备流量卡依赖nlbwmon或专用nft计数，我们未自动安装/启用采集服务或添加防火墙规则；无数据时保留其真实缺失状态。
+它不会改变PPE绑定准入、BND数量或NPU微码。现有Airoha/ONU/MWAN4原页面保留，主题不代替这些插件。
+离线依赖/语法通过不等于每个RPC和布局已运行验证；下一步应先做受控实机UI验收或完整候选镜像验收，再作为正式交付。

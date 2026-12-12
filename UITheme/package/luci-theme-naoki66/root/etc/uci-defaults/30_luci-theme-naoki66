@@ -1,0 +1,21 @@
+#!/bin/sh
+# Register the Carbon shell, retaining existing layout settings on upgrade.
+[ -e /etc/config/naoki66 ] || touch /etc/config/naoki66 || exit 1
+if ! uci -q get naoki66.dashboard >/dev/null; then
+ uci set naoki66.dashboard=dashboard
+ uci set 'naoki66.dashboard.monitor=traffic:auto resources netpath'
+ uci set 'naoki66.dashboard.tiles=wifi'
+ uci set 'naoki66.dashboard.details=interfaces clients firewall'
+ uci set naoki66.dashboard.layout_version=2
+ uci set 'naoki66.dashboard.sections=monitor tiles details'
+ uci set naoki66.dashboard.hero=1
+ uci commit naoki66
+fi
+sh /usr/share/naoki66/migrate-layout.sh || exit 1
+uci set luci.themes.naoki66=/luci-static/naoki66
+# Keep the original Argon selector available as a fallback.
+if [ "$PKG_UPGRADE" != 1 ] || [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/argon ]; then
+ uci set luci.main.mediaurlbase=/luci-static/naoki66
+fi
+uci commit luci
+exit 0

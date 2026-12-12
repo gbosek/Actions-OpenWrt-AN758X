@@ -1,8 +1,8 @@
 name: XG2010G native60 wired PPE 998
-run-name: XG2010G 6.18.60 R68 + MWAN4 + Wuziwei PPE 998
+run-name: XG2010G 6.18.60 R68 + MWAN4 + Wuziwei PPE 998 + Naoki66 theme
 on:
   push:
-    branches: [work/xg2010g-native60-wuziwei-998-20261211]
+    branches: [work/xg2010g-native60-wired998-naoki66-20261212]
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,7 +57,9 @@ jobs:
           python3 "$GITHUB_WORKSPACE/StableRefresh/prepare.py" . --phase finish
           ./scripts/feeds install wget-ssl coreutils coreutils-timeout ucode-mod-math
           python3 "$GITHUB_WORKSPACE/Native60/prepare.py" . --variant "$ROUTING_VARIANT"
+          python3 "$GITHUB_WORKSPACE/UITheme/prepare.py" .
           make defconfig
+          python3 "$GITHUB_WORKSPACE/UITheme/prepare.py" . --check
           python3 "$GITHUB_WORKSPACE/Native60/prepare.py" . --variant "$ROUTING_VARIANT" --check
           python3 "$GITHUB_WORKSPACE/scripts/check-pon-build.py" . --variant naoki --config-only
       - name: Strict forward patch replay and ARM64 headers
@@ -67,10 +69,11 @@ jobs:
           python3 Native60/replay.py /workdir/openwrt /workdir/patch-review
           python3 Native60/tests/npu-selective-test.py /workdir/patch-review/linux-6.18.60 --report /workdir/patch-review/npu-helper-tests.json
           python3 Native60/tests/wired-offload-test.py /workdir/patch-review/linux-6.18.60
+          sh Native60/tests/mwan4-firstboot-test.sh
       - uses: actions/cache@v4
         with:
           path: /workdir/openwrt/dl
-          key: stable-refresh-dl-${{ hashFiles('Native60/source.json', 'Native60/patch-manifest.json', 'StableRefresh/feed-pins.json') }}
+          key: stable-refresh-dl-${{ hashFiles('Native60/source.json', 'Native60/patch-manifest.json', 'StableRefresh/feed-pins.json', 'UITheme/port-files.json') }}
           restore-keys: |
             stable-refresh-dl-
             clean-ponwrt-a57faf9-dl-
@@ -92,7 +95,7 @@ jobs:
           python3 scripts/audit-native60.py /workdir/openwrt artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: XG2010G-6.18.60-${{ matrix.routing }}-wired-998-20261211-${{ github.sha }}
+          name: XG2010G-6.18.60-${{ matrix.routing }}-wired-998-Naoki66-20261212-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
       - name: Preserve build evidence and unverified output on failure

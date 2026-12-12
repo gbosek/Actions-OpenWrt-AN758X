@@ -1,0 +1,7 @@
+config dashboard 'dashboard'
+	option monitor 'traffic:auto resources netpath'
+	option tiles 'wifi'
+	option details 'interfaces clients firewall'
+	option layout_version '2'
+	option sections 'monitor tiles details'
+	option hero '1'

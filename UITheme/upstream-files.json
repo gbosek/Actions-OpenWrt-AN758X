@@ -1,0 +1,624 @@
+{
+  "image_sha256": "e8da92b4b02e1ab23b4220161cd300e7990127bec9dd684abd178ec7cde44e5d",
+  "packages": [
+    "luci-theme-naoki66"
+  ],
+  "release": "20261128",
+  "files": {
+    "etc/config/naoki66": {
+      "sha256": "51d08c46d765437d6b3818b3d575fbed8d1453501897c5f66165fb4b87301248",
+      "bytes": 230,
+      "package": "luci-theme-naoki66"
+    },
+    "etc/uci-defaults/30_luci-theme-naoki66": {
+      "sha256": "4ae3172b783f99375263d165d35b6036c88ade99351a83c8634ad9a7fc639b58",
+      "bytes": 997,
+      "package": "luci-theme-naoki66"
+    },
+    "lib/upgrade/keep.d/luci-naoki66-branding": {
+      "sha256": "fa79c98fac9190cb2da1f71742be9af94e288ceee62e7a2699dfbfccf7b5ccf4",
+      "bytes": 53,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/libexec/rpcd/luci.naoki66": {
+      "sha256": "80b130ca94807b8808ea018a0fe18e263f329f35cd3886b59366d981885ea63f",
+      "bytes": 9449,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/libexec/rpcd/luci.vantage.ports": {
+      "sha256": "70ef03e9a29b67286b6870ae2a67b81ef9c64bc7aa297c7836ab4ba013707f19",
+      "bytes": 7542,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/libexec/rpcd/luci.vantage.traffic": {
+      "sha256": "b0e7282bc2974a24fac9fb6764b0ac7cb5c5a616c8ab8ca17c172ed28125538a",
+      "bytes": 21948,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/luci/menu.d/luci-app-naoki66-dashboard.json": {
+      "sha256": "7d7111b1c3ceab4db35bea7699d99c1a02bce5dc0bca64ea677339993bf27e9f",
+      "bytes": 193,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/luci/menu.d/zz-luci-app-vantage.json": {
+      "sha256": "33169404ac1942af9e6d1a714bebe46bec565f7bf2531f354f9b791a0ab074ff",
+      "bytes": 508,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/naoki66/migrate-layout.sh": {
+      "sha256": "3a4d928d1e87604776b1a217be0edaada102f2ab723c403487e8814a527d248c",
+      "bytes": 1971,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/naoki66/version": {
+      "sha256": "e0c8725a8af61e39a8264e6d0c1c2c23f109bb5b592e55ad6080ad1d9eee415a",
+      "bytes": 23,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/acl.d/luci-app-naoki66-traffic.json": {
+      "sha256": "f0da6c77dafc71855841c2501ff97434f5ac7c3e4ff776e0e81a3640d16bb5c9",
+      "bytes": 438,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/acl.d/luci-theme-naoki66-base.json": {
+      "sha256": "51dca3daf9b0ff604d48140b134e345cef83120eabc6305dd030f45d48a336f9",
+      "bytes": 341,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/acl.d/luci-theme-naoki66-layout.json": {
+      "sha256": "a94274ce9637724b9887dc4c70c14d063ae59dfd1d5bbf02ba9ba664e621d8d9",
+      "bytes": 248,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/acl.d/luci-theme-naoki66-pon.json": {
+      "sha256": "4c883360695cf155024e15364b55e8941a0c1309b8887ad3d3518e547410505a",
+      "bytes": 333,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/acl.d/luci-theme-naoki66-shell.json": {
+      "sha256": "7dba74a9398087af152807143b3764ff176418a65e76465b576e60b7c8a55145",
+      "bytes": 1620,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/acl.d/luci-theme-naoki66.json": {
+      "sha256": "f21ec13c5a835b1c555b4252e943535afc9b3e243ddb5d44ac44de5d4ce7fd33",
+      "bytes": 2081,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/rpcd/ucode/luci.vantage": {
+      "sha256": "f89471f3a68d68258e1b71f2d0ab3fcfcdc780e035440fc17f5caac576f71850",
+      "bytes": 34043,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/ucode/luci/naoki66-branding.uc": {
+      "sha256": "e45f9927ba261a5c4f88233a6ed9f50a41a25b900775009bf6ce8fb59b000aec",
+      "bytes": 1117,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/ucode/luci/naoki66-palette.uc": {
+      "sha256": "0b3f2eff40b134ee0e0a76b0a0d19a772527485f041ab3a470a0720c5d23151b",
+      "bytes": 6245,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/ucode/luci/template/themes/naoki66/footer.ut": {
+      "sha256": "f04220cf7a2312d8ace2837dc2d1e91bd8f56937f7edc65682307c09ccbc6c5d",
+      "bytes": 1201,
+      "package": "luci-theme-naoki66"
+    },
+    "usr/share/ucode/luci/template/themes/naoki66/header.ut": {
+      "sha256": "ce96385ac7be23df5b525df4944df3900e1186fa6d120f42cf7e7da563d7cb5a",
+      "bytes": 8208,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/background/README.md": {
+      "sha256": "6a07bf632547bdc22d51acb021c0c09a041e2f39492235ea37862b6ebef58e6e",
+      "bytes": 60,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/brands.js": {
+      "sha256": "1067c05d86238a6cd698edcb7456410cf0f13706bf123dd16faac8e269fa2640",
+      "bytes": 60904,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/carbon.css": {
+      "sha256": "79449ef3097cb8a11d08698d34a31d88d3211cb13a6746674ab397a0dfda6974",
+      "bytes": 141079,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/carbon.js": {
+      "sha256": "939ae329261f7f28e4aca5b4ed619145c5cab5150692d3b0b9b6a6bec979c118",
+      "bytes": 228288,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/css/admin.css": {
+      "sha256": "4a9e6ed310e7499db1b3761a1bea9ec2ab9e16752e16fff8cf19647d9a8cb0c6",
+      "bytes": 243912,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/css/base.css": {
+      "sha256": "2179ea5b6a33339d54471151a842ca914ba393f14f5a7d78874873e65c4e5b0a",
+      "bytes": 44814,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/css/cascade.css": {
+      "sha256": "60f4184eec8ef19c5aceba909485e8a75854469d874109ac89c270ef0375227c",
+      "bytes": 79,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/favicon.ico": {
+      "sha256": "aa15510748b3f83e3cb7a6678d118ba4cedd30e8b7aa037e58565e4ce3355137",
+      "bytes": 9662,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/fonts/GoogleSans-Regular.woff2": {
+      "sha256": "9f6445c6bd91325575450f32dd35f9af8e380269bf4d0fbf79a645ab3e24bfbd",
+      "bytes": 53304,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/fonts/TypoGraphica.woff2": {
+      "sha256": "b6d740a1f662d38df0300a8cfc337bca60a00bfe2c95f28ed81ceccae98d17f6",
+      "bytes": 14284,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/de.js": {
+      "sha256": "f231929122e04113576bee26b197c50c6e21a76768698bbae67c942e78f0db7f",
+      "bytes": 16090,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/es.js": {
+      "sha256": "88154012cf4ec9b39526c085ace17bb9896728fb86d31ac409ab6b1287903754",
+      "bytes": 15823,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/fr.js": {
+      "sha256": "e5a12e94fbd6d1833f36fdfd048d904330aad3c841b7d4b226a5585e430e8ab0",
+      "bytes": 16298,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/it.js": {
+      "sha256": "4aeb242d82fc64348b89798d0806ccf20370603cf7431fb8f62558c3021655f9",
+      "bytes": 15763,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/ja.js": {
+      "sha256": "935f2801c8c67fe7c3e75eb563926002ae9fe9356fa267c48af067ab64335d6a",
+      "bytes": 18370,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/ko.js": {
+      "sha256": "848cd39dbc2d54c285404027fac2328a95cd9fd64fc1806d9652a6fd023ebd11",
+      "bytes": 16617,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/pt-br.js": {
+      "sha256": "c7bda995052a2c9b309c20f6662b4841b2d93ea7a5633c0f0040ce2876a697b6",
+      "bytes": 15722,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/ru.js": {
+      "sha256": "a71df18fd2994dee4aea2ca28e1eff1883722dc5602e663e0bf527a1908066d5",
+      "bytes": 20709,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/tr.js": {
+      "sha256": "43e542bbf4e090fc04e341c6990c83a50b0c46705c162f255046baad5748f91c",
+      "bytes": 15505,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/vi.js": {
+      "sha256": "886c9b87bd0b11e2ed8dd8047d7900b57fdc4dc9a9e23963dc41434762154b9f",
+      "bytes": 16855,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/zh-cn.js": {
+      "sha256": "20eb3c661babd76c5550c4565aaa8dcdc6df4b75c9da7f665ae43dfc0d66a064",
+      "bytes": 14622,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/i18n/zh-tw.js": {
+      "sha256": "9121fbf7d5b04446a6e65e2df5af3c57cef3d615ae1a5fb55b1824a722affb07",
+      "bytes": 14716,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/README.md": {
+      "sha256": "3679562ee6268422c96cc22b4dbe6996eb5cd4711608fa92fc2a0ab3e12be97b",
+      "bytes": 7000,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/android-icon-192x192.png": {
+      "sha256": "328cc43d53214dfd84fe4c67d28a5bc07a55aadc0c4d62c4435f220c7d05f9e0",
+      "bytes": 8300,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/apple-icon-144x144.png": {
+      "sha256": "f09c59876638667748beb65e552e10cc3cad4e41a79672f7bcb82c35c4ab0944",
+      "bytes": 6568,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/arrow.svg": {
+      "sha256": "3ecf3ea991a673d490eadc3e33f035703ef45834a84d9081423c3181bbaa60ea",
+      "bytes": 225,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/asterisk.svg": {
+      "sha256": "94421d7e9b5f6d373c9aeb8fd336986a90cfb25963d197808c8d3365000d97fc",
+      "bytes": 643,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/bandwidth_monitor.svg": {
+      "sha256": "105f33990940c068c692452be7c718db5f4b539184373355393c34baec395836",
+      "bytes": 761,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/check.svg": {
+      "sha256": "2be7d48c30bb54a35a96a3cf97e0c61103e1a0b66e38fa32754c5fc2ed35f2ad",
+      "bytes": 151,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/chevron-down.svg": {
+      "sha256": "31bd78f90aad07cd0ac496845d24a5b826b09fb20ae51ae42fdf9dd781f6ee07",
+      "bytes": 205,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/chevron-right.svg": {
+      "sha256": "ade16c4d0ad800bf4ec66226dd0458848e064180e06d2fcd240b38f5dc563ed6",
+      "bytes": 205,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/close.svg": {
+      "sha256": "3dd85562fee61bcd50fb6a25b4ffe8512f7231a5d162bfdcae813b6b80f0be9d",
+      "bytes": 174,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/control.svg": {
+      "sha256": "f892bdfad49f1f25907eb9456653776dc0bd765105a828d92331048bc017a0d7",
+      "bytes": 3965,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/copy.svg": {
+      "sha256": "b67fb4a92617d815fa76673d54acf36145af3dc19a0a6de8e09db9f38485516c",
+      "bytes": 281,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/default.svg": {
+      "sha256": "f19903c6783bc4e62dfd3ace94c0cdd371ce73eddbedaa6041bf1e18fd29b737",
+      "bytes": 596,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/delete.svg": {
+      "sha256": "d4f85487ff43a8715450267e756a4d3659a5034a4e38f71bd47ed18233ebd4ae",
+      "bytes": 843,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/docker.svg": {
+      "sha256": "478c0440901293466dee39a72a2c45bc649c8f58f6153dde24ba71d525c5f923",
+      "bytes": 848,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/download.svg": {
+      "sha256": "d98be024e465cc5a3c044e34ea2ecd553874e35fe2ee587b2b49adf76ffb1442",
+      "bytes": 239,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/edit.svg": {
+      "sha256": "412e986caaa58a7705044aa990a1c5ba29d95c32039b5285d34c22cf2cc98ca6",
+      "bytes": 1426,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/favicon-16x16.png": {
+      "sha256": "7530ff1002d81b606484acb22cc63d718dc41225af4375768c99fa20c9a22cb9",
+      "bytes": 2069,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/favicon-32x32.png": {
+      "sha256": "1825239b54c8fc9c6986fbdc4cd689b8259d147be0a61d4e9b7421ad0a4fae02",
+      "bytes": 2604,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/font-icons.json": {
+      "sha256": "6be3d19e308aabd717868f7e0f245c191b390662d9509cf49014aba65c1e0b13",
+      "bytes": 7277,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/heart.svg": {
+      "sha256": "7de43ceb558f4291f58e0d7e02a02bb1deda4031303752dc25195eb4331df10e",
+      "bytes": 325,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/hello-world.svg": {
+      "sha256": "85e9aaf21ca3eb2776a3eca22d6b09127236848e30bd08dc8fd1a7adf52d3538",
+      "bytes": 6633,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/help.svg": {
+      "sha256": "111598f8c130094e699a4870b3f5c9448c1ab1a23cf65ed00daa285048b16238",
+      "bytes": 887,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/loading.svg": {
+      "sha256": "28d8da933d7e65106651a39e4f304b83002ae249890c0c920fd74f5045b3831e",
+      "bytes": 2220,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/logout.svg": {
+      "sha256": "2f52f88d4d31b15114346de7826a8ff406124c4583d939161260a9842bdbafa9",
+      "bytes": 315,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/manifest.json": {
+      "sha256": "939709b349f4ff04e7e9f85a57074b49f4d51231d0b2c093907bab23f4cd30c8",
+      "bytes": 157,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/menu.svg": {
+      "sha256": "eabd3ed558abc27b6110f0988409f34d72d58794fb759e7712f4bbbce518f329",
+      "bytes": 166,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/monitor.svg": {
+      "sha256": "3eb0a90c255328c03100a42e7472b55ad034d38191ed1819b7ef6d24f8510f5e",
+      "bytes": 240,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/moon.svg": {
+      "sha256": "1030949f185bd4cb23c00cfc03f711c450a6ad8d6775c2b2622739e6a164278b",
+      "bytes": 221,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/nas.svg": {
+      "sha256": "b77135102e25d249588758ff2526751410c52125b8fc6e51f8e400a96a235b12",
+      "bytes": 1528,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/network.svg": {
+      "sha256": "62be6d40e103951d0cdd570721003b40438904e5abcec092faa17ce4d0c909f5",
+      "bytes": 263,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/password.svg": {
+      "sha256": "5a462e97891e510ca6052d63592ab49088d60471cf1e39a4121a5d8e80b364ce",
+      "bytes": 764,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/pause.svg": {
+      "sha256": "94a5008795abe4bef714c0750d27bacfe897601749e6212fa2af2167a98d388e",
+      "bytes": 180,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/play.svg": {
+      "sha256": "30e87f0e4d48cabfa2af49bd677d8150f73a4370666c92039f71e9e9ebedea0c",
+      "bytes": 169,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/ring.svg": {
+      "sha256": "10c53417e84953ace33fb8f319fc1a6666c82ac93a9583be703b2e08e46671bb",
+      "bytes": 749,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/services.svg": {
+      "sha256": "c9737a3804921110fe8ee50885b8eca4cc0ae44b7f03c18f76cb25de1be6a3f8",
+      "bytes": 2004,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/spinner.svg": {
+      "sha256": "e5739a5981aff7b79398d02b5ea4101ca81f081f20eec0bddf6c872df865127a",
+      "bytes": 417,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/statistics.svg": {
+      "sha256": "b28e62351a1ce109e1cf95a084a368ab9960acb0e6d4c4b530d772e22b579758",
+      "bytes": 462,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/status.svg": {
+      "sha256": "15e619046b9978dc07fe4fdfe22017c7f8308f602c465f9ef2d10b1588b23056",
+      "bytes": 185,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/sun.svg": {
+      "sha256": "e0efc1b06c98cc9177d524a1f036f5376297954c64e4589c5196c1c0dcdaeddd",
+      "bytes": 315,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/system.svg": {
+      "sha256": "9a4ba31ff4198c88ecfdc830222eab1c1c1f277525ee444be586696eb3202921",
+      "bytes": 1240,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/transfer.svg": {
+      "sha256": "12dbce023af0adbaed17e1e9bae8b60f7ee44873fbd5a9439b22a9cce7a78a0c",
+      "bytes": 158,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/user.svg": {
+      "sha256": "cea5a7abb5b4c032ba3859fdc444b0f7ac35d179714b76cb836122870ccac9b7",
+      "bytes": 453,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/icon/vpn.svg": {
+      "sha256": "88ef1be3fa56516c002c6a9eeb85f5a20853efc0e9d984fbaf5c62acfa0c9e3d",
+      "bytes": 1077,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/img/argon.svg": {
+      "sha256": "7a007ea409e89773a0bd0ca777ed496b05456c57a73e29061492bfc68c99aa46",
+      "bytes": 2268,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/img/bg1.webp": {
+      "sha256": "3b48d6276ccf82c28a13c2fb540edcb465b0ca5b1f10a884f055d4d1808d4113",
+      "bytes": 112246,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/img/blank.png": {
+      "sha256": "530d6aeb77c6434e6986e79ed8211f78f69ba3e993a750d7f260d8fcf233ce71",
+      "bytes": 938,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/img/volume_high.svg": {
+      "sha256": "422c9cf97a3c1d921e0340319ab9f925ce406066a645924279891fe954711d35",
+      "bytes": 1394,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/img/volume_off.svg": {
+      "sha256": "6c12e2584aa4b53d0b4a19d5089daab11977ac19500aefb7a8b387106a3166df",
+      "bytes": 1079,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/js-version": {
+      "sha256": "f3f3e6207d387a05e9881a7b13770dcb16b985dab62c6f0845e0597f857df0f7",
+      "bytes": 17,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/naoki66/logo.svg": {
+      "sha256": "eb35de798300135c5e3c3ef07905aae29dc3c839d6b2baa96a9e5378d1ec6375",
+      "bytes": 4102,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/menu-naoki66.js": {
+      "sha256": "1e0132c41257f35ca9d3716efe0cc6aa9a8a7c969245679efc909ff8e59da2f2",
+      "bytes": 18503,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66-netpath.js": {
+      "sha256": "424d75b6f1c5f03b121b2c1b87e37c5c7c13ce2186b213a90e5595a8827c0f8b",
+      "bytes": 2184,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/backdrop.js": {
+      "sha256": "85768c505e502db505bceed14fec314675d6e3172757f55f27f69fa1ab6fc425",
+      "bytes": 11108,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/carbontraffic.js": {
+      "sha256": "8dcf0d89b49b07b5561af692533b775064a2a5fc8492b890de21373c7ddc21aa",
+      "bytes": 2625,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/firewall.js": {
+      "sha256": "420331d611030869b5bb8f333df65ce8dc8fd38959fa67281d2f1eeb3cabf905",
+      "bytes": 24904,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/fmt.js": {
+      "sha256": "c6c58989f71280e151003e16fd4e69d4f52ad8ed222cbccc70bd0551c70c366f",
+      "bytes": 4666,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/fwglance.js": {
+      "sha256": "9e00a08e37a7dcd2f46b16df54e1445984459b370c8a2e6ea7027107bb04c6f9",
+      "bytes": 45710,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/insight.js": {
+      "sha256": "8b8aed401de4e065838f456a43a3464c9f1da57b7dc0e2290593c7982e04189a",
+      "bytes": 14564,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/layout.js": {
+      "sha256": "aac2f75865489a7b8f64c30a23f7aaafd4d69d9d6ea950a0d470de327c08407d",
+      "bytes": 7107,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/locale.js": {
+      "sha256": "6da600b867aebb351621b9b4b216c171b4ef0caf3b3afc2b2de307f33c18ca27",
+      "bytes": 36374,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/model.js": {
+      "sha256": "df757dfd616eec5daf5a39f33956f2b8c07c306e5a916cd1543fe63d1f1ec85d",
+      "bytes": 55453,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/names.js": {
+      "sha256": "4f7f34c33e553a1cce9ff212cb5c35f0e8944a93c26877fc604e78a0112f8bf1",
+      "bytes": 7666,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/naoki66-dashboard.css": {
+      "sha256": "6957068e8433fbbcb5195234ceec285b033b59823d01e01b3628373090396611",
+      "bytes": 133005,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/netpath.css": {
+      "sha256": "7ebee528e26807174fd421bac4ca94b3b199e330d32a0846b9f9a11021d8aab8",
+      "bytes": 25524,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/netpath.js": {
+      "sha256": "09a1e5c5cd1aae78312f91607dd04e5a0bce3d5fc908b999b1b172897dc8b41b",
+      "bytes": 9426,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/nftflow.css": {
+      "sha256": "850c5e8e24d953d90f313073f9258f3793d4b45ed580126c4deb4d9064336333",
+      "bytes": 12475,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/nftflow.js": {
+      "sha256": "8679da6c4c86e3d0e86dfdcab5be8cff708c0fabb9f09c77b27b39bbab73bcf1",
+      "bytes": 17295,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/nftmodel.js": {
+      "sha256": "082e7562287c14d29eca7c40c956654150593ef30a70fb321d00dea58d72c187",
+      "bytes": 6905,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/oui.js": {
+      "sha256": "77c2b3aac2f38e45dc4bee0ec892308ab6213fe07ad3901bc52f58137de68042",
+      "bytes": 7887,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/overview.js": {
+      "sha256": "2a55e40771f12ed266f3ba75fa20dda66b348da108c2e4ad02ebfb51096782eb",
+      "bytes": 213894,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/panels.js": {
+      "sha256": "3a165989e39830987b879b4d2b041b1dc216ce60f217fd5d2a1a84dd3b2718fc",
+      "bytes": 10394,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/pon.js": {
+      "sha256": "8342f74684790ed15c88e0dd00d4c80dae0e5c86d0a9406e55d4031c4722e18a",
+      "bytes": 7186,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/ports.js": {
+      "sha256": "b3d56e595d6fa1a328974cd2433dc39a81b7638332c7d0115ad54fccf897b287",
+      "bytes": 4781,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/series.js": {
+      "sha256": "3bfcd995d926e25f8ac387ed52427b9e63cc29f167616a2d21ab161132a78c03",
+      "bytes": 6294,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/settings.js": {
+      "sha256": "b70587a1e1f619ec9e9a298742b2aeda1345237fc2245c66e2139f323b57ec1e",
+      "bytes": 6219,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/wifi.js": {
+      "sha256": "22d28229a9c0fb2105ba03a6dc6c8b242c0bda11b332655207877e8318c285c0",
+      "bytes": 5076,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/naoki66/wires.js": {
+      "sha256": "0fb4d47510fe0bcd8848b2e950bf20f21266ba343adf3cd6b4e8d85a6c073ea4",
+      "bytes": 3354,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/view/naoki66/firewall.js": {
+      "sha256": "8483f0245dca43815b8e69ec5d643065eb18d247d425c74ab70672d39d72f67b",
+      "bytes": 2402,
+      "package": "luci-theme-naoki66"
+    },
+    "www/luci-static/resources/view/naoki66/overview.js": {
+      "sha256": "18a2b928cefe44988a32f44cd6d52ac7aba9542d6894be9d3236ad92863f9795",
+      "bytes": 402,
+      "package": "luci-theme-naoki66"
+    }
+  }
+}

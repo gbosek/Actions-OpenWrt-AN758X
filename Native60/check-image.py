@@ -13,6 +13,18 @@ assert not baseline-omit-pkgs.keys(),sorted(baseline-omit-pkgs.keys())
 expected={'mwan4':'0.1.1-r30','luci-app-mwan4':'1.0.0-r19','luci-i18n-mwan4-zh-cn':'1.0.0-r19'} if v=='mwan4' else {'pbr':'1.2.4-r2','luci-app-pbr':'1.2.4-r2'}
 expected|={'luci-app-airoha-npu':'2.0.0-r901','luci-app-pon-status':'0.1.0-r13','luci-theme-argon':'3.1.3-r20261106'}
 expected['kmod-airoha-xpon']='6.18.60-r68'
+expected['luci-theme-naoki66']='0.2.0-r101'
+assert {'ucode-mod-rtnl','ucode-mod-nl80211'}<=pkgs.keys()
+theme=R/'UITheme'
+for rel,digest in json.loads((theme/'port-files.json').read_text()).items():
+ if rel.startswith('root/'):
+  file=root/rel[5:]
+  assert file.is_file() and hashlib.sha256(file.read_bytes()).hexdigest()==digest,rel
+late='etc/uci-defaults/zz-naoki66-ui'
+assert (root/late).read_bytes()==(S/'files'/late).read_bytes()
+assert (root/late).stat().st_mode&0o111
+assert "uci set luci.main.mediaurlbase='/luci-static/naoki66'" in (root/late).read_text()
+assert (root/'www/luci-static/argon').is_dir()
 for n,ver in expected.items():assert pkgs.get(n)==ver,(n,pkgs.get(n),ver)
 for n in (['pbr','luci-app-pbr'] if v=='mwan4' else ['mwan4','luci-app-mwan4']):assert n not in pkgs,n
 assert re.match(r'^6\.18\.60(?:[.~+-]|$)',pkgs.get('kernel',''))
@@ -28,7 +40,7 @@ assert len(staged)==1 and staged[0].read_bytes()==(root/rel).read_bytes(),rel
 assert (root/'usr/libexec/airoha-npu-memory').stat().st_mode&0o111
 assert json.loads((root/'etc/native60-source.json').read_text())==json.loads((P/'source.json').read_text())|{'variant':v}
 version=re.search(r'^CONFIG_VERSION_NUMBER="([^"\n]+)"$',(S/'.config').read_text(),re.M)
-assert version,'Build configuration lacks a firmware version'
+assert version and version[1]==json.loads((P/'source.json').read_text())['firmware_version_prefix']+'-'+v,'Unexpected build configuration version'
 assert f"DISTRIB_RELEASE='{version[1]}'" in (root/'etc/openwrt_release').read_text().splitlines(),version[1]
 for name in ['npu-jitter','airoha-npu']:assert (root/'etc/init.d'/name).stat().st_mode&0o111
 if v=='pbr':assert (root/'usr/lib/lua/luci/i18n/pbr.zh-cn.lmo').is_file()

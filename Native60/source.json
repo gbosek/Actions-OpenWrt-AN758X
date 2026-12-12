@@ -95,5 +95,7 @@
     ],
     "hardware_tested": false
   },
-  "firmware_version_prefix": "2026.11.16-native60-npu"
+  "audited_parent_commit": "a06f8c29b8474892db474934b5b76689dfb14de4",
+  "theme_port_tree": "4b59f28e49f9d91c7d48cc6600b26f07135e8889",
+  "firmware_version_prefix": "2026.12.12-native60-wired998-naoki66"
 }

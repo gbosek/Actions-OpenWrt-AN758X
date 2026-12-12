@@ -1,0 +1,16 @@
+{
+	"luci-theme-naoki66-pon": {
+		"description": "Read PON optical telemetry for the Carbon overview",
+		"read": {
+			"cgi-io": [ "exec" ],
+			"ubus": {
+				"file": [ "stat", "exec" ]
+			},
+			"uci": [ "pon" ],
+			"file": {
+				"/usr/sbin/ponctl": [ "read" ],
+				"/usr/sbin/ponctl --device * status --json": [ "exec" ]
+			}
+		}
+	}
+}
